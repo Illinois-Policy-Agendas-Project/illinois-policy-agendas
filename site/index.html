@@ -2417,7 +2417,7 @@ function crossSection(r, el, skipDs){
    timeline (bills/<ga>/timeline.json, places 1-4 House, 5-8 Senate, 9 passed both, 10 sent to the governor,
    11 law, 12 vetoed) when that session has one. Without it the steps show without dates. */
 function progHTML(r){
-  const x = r.x, st = x.stage||1, o = x.type==='SB'?'Senate':'House',   /* origin from the bill number: x.chamber can be the chamber it is in now */
+  const x = r.x, st = x.stage||1, o = x.type==='SB'?'Senate':'House',   /* origin from the bill number, as the build sets x.chamber */
     other = o==='House'?'Senate':'House', vetoed = !!x.veto && st<5;
   const steps = [['Introduced', fd(x.intro)], ['Out of committee', ''], [`Passed the ${o}`, ''], [`Passed the ${other}`, ''], vetoed ? ['Vetoed', ''] : ['Became law', fd(x.law_date)]];
   return `<ol class="prog" id="prog" aria-label="Progress through the General Assembly">${steps.map(([l, d], i)=>{

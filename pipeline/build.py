@@ -383,7 +383,8 @@ def build_bills(cfg, valid, rep):
             stem = re.search(r'/HTML/([^/]+)\.html$', link)
             rec = {
                 'ga': ga, 'bill': num, 'type': typ,
-                'chamber': (str(r.get(col.get('chamber', ''), '') or '').split(';')[0].strip() or ('House' if typ.startswith('H') else 'Senate' if typ.startswith('S') else '')),
+                # the chamber a bill started in, from its number: the bill file's chamber column can be the chamber it is in now
+                'chamber': ('House' if typ.startswith('H') else 'Senate' if typ.startswith('S') else '') or (str(r.get(col.get('chamber', ''), '') or '').split(';')[0].strip()),
                 'short': fix_text(r.get(col['short'])) or '',
                 'sponsors_raw': fix_text(r.get(col['sponsors'])) or '',
                 'intro': to_date(r.get(col['introduced'])),
@@ -753,7 +754,7 @@ def update_from_ilga(sess, ga, bills, rep, ds):
             b['flags'] = ''.join(f for f in b['flags'] if f not in 'LR') + ('L' if law else '') + ('R' if vote or 'R' in b['flags'] else '')
         else:
             n = int(num.split()[1])
-            bills[key] = {'ga': ga, 'bill': num, 'type': typ, 'chamber': a[0][1] or ('House' if typ.startswith('H') else 'Senate'),
+            bills[key] = {'ga': ga, 'bill': num, 'type': typ, 'chamber': 'House' if typ.startswith('H') else 'Senate' if typ.startswith('S') else a[0][1],
                           'intro': a[0][0], **fresh, 'sub': None,
                           'flags': ('A' if fresh['short'].startswith('$') else '') + ('L' if law else '') + ('R' if vote else ''),
                           'link': f'{ga}00{typ}{n:04d}', 'source': 'ilga'}
