@@ -288,6 +288,26 @@ a.btn{text-decoration:none;color:inherit}
 dl.facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 14px;margin:0;font-size:13.5px}
 dl.facts dt{color:var(--muted)} dl.facts dd{margin:0;overflow-wrap:anywhere}
 .coding{display:flex;flex-direction:column;gap:8px;font-size:14px}
+/* bill page: the five steps a bill can reach, under the page header */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+ol.prog{list-style:none;margin:-4px 0 22px;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+ol.prog li{position:relative;padding:22px 8px 0 0;font-size:13.5px;line-height:1.3;color:var(--muted)}
+ol.prog li::before{content:"";position:absolute;left:0;top:5px;width:12px;height:12px;border-radius:50%;box-sizing:border-box;border:2px solid var(--line-2);background:var(--surface);z-index:1}
+ol.prog li::after{content:"";position:absolute;left:14px;right:2px;top:10px;height:2px;background:var(--line-2)}
+ol.prog li:last-child::after{display:none}
+ol.prog li b{display:block;font-weight:600}
+ol.prog .pd{display:block;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+ol.prog li.done{color:var(--ink)} ol.prog li.done::before{background:var(--s-bills);border-color:var(--s-bills)}
+ol.prog li.done.next-done::after{background:var(--s-bills)}
+ol.prog li.cur::before{box-shadow:0 0 0 4px color-mix(in srgb, var(--s-bills) 30%, transparent)}
+ol.prog li.veto{color:var(--ink)} ol.prog li.veto::before{background:var(--pr);border-color:var(--pr);box-shadow:0 0 0 4px color-mix(in srgb, var(--pr) 25%, transparent)}
+ol.prog li.wait::before{border-style:dashed;border-color:var(--s-bills)}
+@media (max-width:560px){
+  ol.prog{grid-template-columns:minmax(0,1fr);margin-top:0}
+  ol.prog li{padding:0 0 12px 24px;display:flex;flex-wrap:wrap;gap:0 8px;align-items:baseline}
+  ol.prog li::before{top:3px} ol.prog li::after{left:5px;right:auto;top:17px;bottom:-1px;width:2px;height:auto}
+  ol.prog li b{display:inline}
+}
 ol.steps{list-style:none;margin:0;padding:0 0 0 4px;display:flex;flex-direction:column}
 ol.steps li{position:relative;padding:5px 0 5px 22px;font-size:14px;color:var(--ink-2);display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
 ol.steps li::before{content:"";position:absolute;left:4px;top:12px;width:7px;height:7px;border-radius:50%;background:var(--line-2)}
@@ -2316,7 +2336,8 @@ const HEADS = {
   bill: (r, page) => { const x=r.x, B=x.type==='HB'||x.type==='SB';
     return { crumb:['bills','Bills'], eyebrow:`${esc(BILLTYPE[x.type]||x.type)} · ${esc(x.chamber)} · ${gaName(x.ga)}`, title:esc(x.bill), sub:`${esc(x.short)}${x.short0 && x.short0.toLowerCase() !== x.short.toLowerCase() ? ` <span class="rec-raw" title="The short title as ILGA writes it">${esc(x.short0)}</span>` : ''}`,
       chips:(x.pa?`<span class="chip">Public Act ${esc(x.pa)}</span>`:'')+[...x.flags].filter(f=>!(f==='L' && x.pa)).map(f=>`<span class="chip">${f==='L' && B ? 'Became law' : FLAGS[f]}</span>`).join(''),
-      actions:`<a class="btn" href="${ilga(x)}" target="_blank" rel="noopener">Status on ilga.gov ↗</a>` }; },
+      actions:`<a class="btn" href="${ilga(x)}" target="_blank" rel="noopener">Status on ilga.gov ↗</a>`,
+      band: B ? progHTML(r) : '', after: B ? ()=>progDates(r) : null }; },
   report: (r) => ({ crumb:['thinktanks','Think tanks'], eyebrow:`${orgLink(r.x.org)} · ${fd(r.x.date)||r.x.year||'Undated'}`, title:esc(r.title), sub:'',
       chips:'', actions:ttLinks(r.x, 'btn').join('') }),
   org: (o) => { const P = ORGPROF[o.name] || {}, web = orgWebsite(o);
@@ -2345,10 +2366,11 @@ function renderRecord(){
   <div class="rec-head ${kind==='bill'||kind==='sponsor'||kind==='committee'?'ds-bills':kind==='report'||kind==='org'?'ds-tt':'ds-sots'}">
     <div class="rec-title">${h.logo||''}<div style="min-width:0"><div class="eyebrow"><i class="dot"></i> ${h.eyebrow}</div><h1>${h.title}</h1>${h.sub?`<div class="rec-sub">${h.sub}</div>`:''}${h.chips?`<div class="chips">${h.chips}</div>`:''}</div></div>
     <div class="rec-actions">${h.actions}<button class="btn" id="r-copy">Copy link</button><button class="btn primary dl" id="r-dl">Download ${kind==='speech'?'address':kind==='governor'?'all their addresses':kind==='sponsor'?'all their bills':kind==='committee'?'all its bills':kind==='org'?'all their reports':'record'} (CSV)</button></div>
-  </div>
+  </div>${h.band||''}
   <div class="rec-grid ${kind==='speech'?'sticky':''}"><div class="rec-main">${secs.filter(s=>!s.side).map(sec).join('')}</div><aside class="rec-side">${secs.filter(s=>s.side).map(sec).join('')}</aside></div>`;
   function sec(s){ return `<section class="panel" id="sec-${s.id}">${s.title?`<h2 class="hs sec-t">${s.title}</h2>`:''}<div class="sec-b"></div></section>`; }
   for (const s of secs) s.render(rec, $(`#sec-${s.id} .sec-b`), found);
+  h.after?.();
   $('#r-back').addEventListener('click', back);
   $('#r-copy').addEventListener('click', ()=>copyLink(CUR));
   $('#r-dl').addEventListener('click', ()=>save(recFile(kind, rec), csvFor(recRows(kind, rec))));
@@ -2388,6 +2410,33 @@ function crossSection(r, el, skipDs){
   const toSearch = ds => ()=>{ Object.assign(TP,{major:r.major, sub:r.sub, ds, page:0}); nav('topics'); };
   el.innerHTML = `<p class="ink2" style="margin:0 0 4px;font-size:13.5px">Other records coded ${subChip(r.sub)}</p><div class="rels">` +
     DSK.filter(k=>k!==skipDs).map(k=>relGroup(k==='bills'?'Substantive bills':k==='sots'?'Speech sentences':'Think tank reports', k, same(k), toSearch(k))).join('') + `</div>`;
+}
+
+/* ---- bill page: progress tracker ----
+   Five steps under the header, filled up to the bill's furthest stage (build.py bill_stage). A veto replaces the last
+   step. Dates: introduction and Public Act from the bill record; the steps between from the session's day-by-day
+   timeline (bills/<ga>/timeline.json, places 1-4 House, 5-8 Senate, 9 passed both, 10 sent to the governor,
+   11 law, 12 vetoed) when that session has one. Without it the steps show without dates. */
+function progHTML(r){
+  const x = r.x, st = x.stage||1, o = x.type==='SB'?'Senate':'House',   /* origin from the bill number: x.chamber can be the chamber it is in now */
+    other = o==='House'?'Senate':'House', vetoed = !!x.veto && st<5;
+  const steps = [['Introduced', fd(x.intro)], ['Out of committee', ''], [`Passed the ${o}`, ''], [`Passed the ${other}`, ''], vetoed ? ['Vetoed', ''] : ['Became law', fd(x.law_date)]];
+  return `<ol class="prog" id="prog" aria-label="Progress through the General Assembly">${steps.map(([l, d], i)=>{
+    const done = i < st || (i===4 && vetoed), cls = [done && 'done', i < st-1 && 'next-done', (i===st-1 && !vetoed) && 'cur', (i===4 && vetoed) && 'veto'].filter(Boolean).join(' ');
+    const state = i===4 && vetoed ? 'vetoed' : done ? (i===st-1 ? 'furthest step reached' : 'done') : 'not reached';
+    return `<li class="${cls}" data-i="${i}"><b>${l}</b><span class="pd">${d}</span><span class="sr-only">, ${state}</span></li>`; }).join('')}</ol>`;
+}
+async function progDates(r){
+  const ga = r.x.ga; if (!(MAN.v||{})['timeline-'+ga]) return;
+  let tl; try { tl = TL[ga] = TL[ga] || await get(`bills/${ga}/timeline`); } catch { return; }
+  const ev = tl.ev[r.key], el = $('#prog'); if (!ev || !el || !el.isConnected) return;
+  const origin = r.x.type==='SB' ? 5 : 1, inOther = p => origin===1 ? p>=5 && p<=8 : p>=1 && p<=4;
+  const first = test => { for (let i = 0; i < ev.length; i += 3) if (test(ev[i+1])) return rpIso(rpDate(tl, ev[i])); return ''; };
+  const day = [null, first(p=>p===3 || p===7 || inOther(p) || p>=9), first(p=>inOther(p) || p>=9), first(p=>p>=9), first(p=>p===11 || p===12)];
+  for (const i of [1, 2, 3, 4]){ const li = $(`li[data-i="${i}"]`, el); if (li.classList.contains('done') && day[i] && !$('.pd', li).textContent) $('.pd', li).textContent = fd(day[i]); }
+  /* passed both chambers, not yet law or vetoed: say if it has gone to the governor */
+  const sent = first(p=>p===10), last = $('li[data-i="4"]', el);
+  if ((r.x.stage||1) === 4 && !r.x.veto && sent){ last.classList.add('wait'); $('.pd', last).textContent = `Sent to the governor ${fd(sent)}`; }
 }
 
 /* ---- bill page ---- */
