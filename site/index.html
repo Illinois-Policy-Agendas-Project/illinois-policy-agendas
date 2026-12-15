@@ -2938,9 +2938,12 @@ function orgs(){
     return {name, slug:name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''), reports, site};
   }).sort((a,b)=>b.reports.length-a.reports.length);
   ORGKEY = new Map(ORGS_CACHE.map(o=>[o.slug,o]));
+  for (const [old, now] of ORG_OLD_SLUGS) if (ORGKEY.has(now) && !ORGKEY.has(old)) ORGKEY.set(old, ORGKEY.get(now));
   return ORGS_CACHE;
 }
 let ORGKEY = new Map();
+/* organization pages that moved when a name was corrected (config.toml [thinktanks] rename): old links still open them */
+const ORG_OLD_SLUGS = [['institute-for-government-and-public-affairs', 'institute-of-government-and-public-affairs']];
 const orgList = () => orgs();   // for views that use `orgs` as a local name
 const orgOf = name => orgs().find(o=>o.name===name);
 const orgLink = name => { const o = orgOf(name); return o ? `<a class="spn" href="#org-${o.slug}">${esc(name)}</a>` : esc(name); };

@@ -51,7 +51,7 @@ bio = """Founded in 1978 by Scott Bernstein and Stan Hallett to connect Chicago'
 sources = ["https://cnt.org/node/15", "https://encyclopedia.chicagohistory.org/pages/224.html", "https://en.wikipedia.org/wiki/Center_for_Neighborhood_Technology"]
 
 [[org]]
-name = "Institute for Government and Public Affairs"
+name = "Institute of Government and Public Affairs"
 official_name = "Institute of Government and Public Affairs (IGPA), University of Illinois System"
 founded = 1947
 based = "University of Illinois System"
