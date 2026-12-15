@@ -132,11 +132,49 @@ def page_meta(raw, url):
         abstract = ''
     if not abstract:
         abstract = next((t for t in (text(x) for x in re.findall(r'<p[^>]*>(.*?)</p>', body, re.S | re.I)) if len(t) > 80), '')[:600]
-    # the report's own PDF: on the organization's site (files.example.org counts), not a source it cites
-    site = '.'.join(urlparse(url).hostname.split('.')[-2:])
-    pdf = next((u for u in (urljoin(url, p) for p in re.findall(r'href=["\']([^"\']+\.pdf)(?:[?#][^"\']*)?["\']', h, re.I))
-                if (urlparse(u).hostname or '').endswith(site)), '')
-    return title, iso(date), abstract, pdf
+    return title, iso(date), abstract, own_pdf(h, url, title)
+
+
+DOWNLOAD = re.compile(r'\b(download|full report|read the (full |entire )?report|report \(?pdf|\[pdf\]|^pdf$)', re.I)
+
+
+def own_pdf(h, url, title):
+    """The report's own PDF on its page, or ''. It must be on the organization's site (files.example.org counts) and
+    either be offered as the download ("Download report", "[PDF]") or share two or more words of the report's title in
+    its file name or link text. A report page also links PDFs it cites in its notes, often on the same site (another of
+    the organization's reports), so the first PDF on the page is not reliably the report's."""
+    site = '.'.join((urlparse(url).hostname or '').split('.')[-2:])
+    want = {w for w in re.findall(r'[a-z]{4,}', title.lower())} - {'illinois', 'report', 'with', 'from', 'that', 'this', 'what', 'their'}
+    best, best_score = '', 0
+    for m in re.finditer(r'<a\b[^>]*href=["\']([^"\']+\.pdf)(?:[?#][^"\']*)?["\'][^>]*>(.*?)</a>', h, re.S | re.I):
+        u = urljoin(url, html.unescape(m.group(1)))
+        if not (urlparse(u).hostname or '').endswith(site):
+            continue
+        label = text(m.group(2))
+        name = re.sub(r'([a-z])([A-Z])', r'\1 \2', unquote(urlparse(u).path.rsplit('/', 1)[-1]))   # CamelCaseNames
+        words = set(re.findall(r'[a-z]{4,}', (name + ' ' + label).lower().replace('_', ' ').replace('-', ' ')))
+        attached = re.search(r'type=["\']application/pdf', m.group(0), re.I)   # a file attached to the page (Drupal)
+        score = len(want & words) + (2 if DOWNLOAD.search(label) or attached else 0)
+        if score >= 2 and score > best_score:
+            best, best_score = u, score
+    return best
+
+
+def load_pdf_fixes(root):
+    """Reviewed corrections to report PDF links, from content/thinktanks/pdf_fixes.csv: {id: (action, pdf)}, where
+    action is remove (no PDF), replace (use pdf) or keep (a PDF on another site that was checked and is the report)."""
+    import csv
+    f = Path(root) / 'content' / 'thinktanks' / 'pdf_fixes.csv'
+    if not f.exists():
+        return {}
+    with f.open(encoding='utf-8', newline='') as fh:
+        return {int(r['id']): (r['action'].strip(), (r.get('pdf') or '').strip()) for r in csv.DictReader(fh) if (r.get('id') or '').strip().isdigit()}
+
+
+def fix_pdf(rid, pdf, fixes):
+    """A report's PDF link after the reviewed corrections."""
+    action, new = fixes.get(rid, ('', ''))
+    return None if action == 'remove' else new if action == 'replace' else pdf
 
 
 def iso(s):

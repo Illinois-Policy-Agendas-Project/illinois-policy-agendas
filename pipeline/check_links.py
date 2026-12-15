@@ -31,7 +31,7 @@ from urllib.parse import urlparse
 import pandas as pd
 
 import webget
-from fetch_reports import UA, page_meta
+from fetch_reports import UA, page_meta, load_pdf_fixes, fix_pdf
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = Path(os.environ.get('IL_AGENDAS_DATA') or ROOT).expanduser().resolve()
@@ -54,10 +54,11 @@ def reports():
     tt = CFG['thinktanks']
     c = tt['columns']
     df = pd.read_excel(DATA / tt['file'])
+    fixes = load_pdf_fixes(ROOT)   # reviewed corrections (content/thinktanks/pdf_fixes.csv), as the site uses them
     out = []
     for r in df.to_dict('records'):
         clean = lambda v: str(v).strip() if isinstance(v, str) and str(v).strip().startswith('http') else ''
-        out.append((int(r[c['id']]), str(r[c['org']] or '').strip(), str(r[c['title']] or '').strip(), clean(r.get(c['url'])), clean(r.get(c['pdf']))))
+        out.append((int(r[c['id']]), str(r[c['org']] or '').strip(), str(r[c['title']] or '').strip(), clean(r.get(c['url'])), fix_pdf(int(r[c['id']]), clean(r.get(c['pdf'])), fixes) or ''))
     return out
 
 

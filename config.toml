@@ -113,6 +113,9 @@ first_since = "2006-01-01"
 # Organizations to look back through again, to pick up reports a run missed (reports on file, or deleted by coders,
 # are skipped). Cheap for WordPress sources; it can be emptied once the missing reports are in.
 recheck = []
+# Other sites where an organization publishes its own report PDFs (a second domain, an old blog, a partner). A PDF
+# elsewhere is usually a source a report cites, and the check lists it for review (content/thinktanks/pdf_fixes.csv).
+pdf_hosts = ["illinoisupdate.com", "illinoisepi.files.wordpress.com", "midwestepi.files.wordpress.com", "midwestepi.org", "ler.illinois.edu", "d2dv7hze646xr.cloudfront.net"]
 
 # Where to look for each organization's new reports. `org` must match the think_tank column.
 #   kind = "wp"     a WordPress site's listing (`type` is the post type: "posts", or e.g. "report")

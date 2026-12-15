@@ -9,6 +9,7 @@ Exit code 0 = ready to publish, 1 = errors found (see the report), 2 = could not
 import argparse, csv, datetime as dt, hashlib, html, json, os, re, shutil, sys, tomllib
 from collections import Counter, defaultdict
 from pathlib import Path
+from urllib.parse import urlparse
 
 import ftfy
 import pandas as pd
@@ -944,6 +945,7 @@ def build_tt(cfg, valid, rep):
         rows.append([int(r[c['id']]), fix_text(r[c['org']]), to_date(r.get(c['date'])), int(y) if pd.notna(y) else None,
                      fix_text(r[c['title']]) or '', fix_text(r.get(c['abstract'])) or '', fix_text(r.get(c['url'])), fix_text(r.get(c['pdf'])), code])
     add_new_reports(cfg, valid, rep, ds, rows, bad)
+    check_pdfs(cfg, rows, rep, ds)
     apply_links(cfg, rows, rep, ds)
     if bad:
         rep.error(ds, f'{pl(len(bad), "report has a code", "reports have codes")} not in the codebook.', bad)
@@ -952,6 +954,26 @@ def build_tt(cfg, valid, rep):
         rep.note(ds, f'{pl(undated, "report has", "reports have")} no date.')
     rep.stats[ds] = {'records': len(rows), 'coded': sum(1 for r in rows if r[8] is not None), 'uncoded': sum(1 for r in rows if r[8] is None)}
     return rows
+
+
+def check_pdfs(cfg, rows, rep, ds):
+    """Apply the reviewed corrections to report PDF links (content/thinktanks/pdf_fixes.csv), then list for review any
+    other report whose PDF is on another site than its page: usually a source cited in the report's notes, not the
+    report. Hosts in [thinktanks] pdf_hosts (an organization's other domains) and reports marked keep are not listed."""
+    from fetch_reports import load_pdf_fixes, fix_pdf
+    fixes = load_pdf_fixes(ROOT)
+    for r in rows:
+        r[7] = fix_pdf(r[0], r[7], fixes)
+    unwrap = lambda u: re.sub(r'^https?://web\.archive\.org/web/[^/]+/', '', u or '')
+    dom = lambda u: '.'.join((urlparse(unwrap(u)).hostname or '').split('.')[-2:])
+    ok = set(cfg['thinktanks'].get('pdf_hosts', []))
+    odd = [f'id {r[0]} ({r[1]}): {r[7]}' for r in rows if r[7] and r[6] and dom(r[7]) != dom(r[6]) and dom(r[7]) not in ok
+           and (urlparse(unwrap(r[7])).hostname or '').removeprefix('www.') not in ok and fixes.get(r[0], ('',))[0] != 'keep']
+    if fixes:
+        rep.note(ds, f'{pl(len(fixes), "report PDF link was", "report PDF links were")} corrected or confirmed by hand (content/thinktanks/pdf_fixes.csv).')
+    if odd:
+        rep.warn(ds, f'{pl(len(odd), "report links a PDF", "reports link PDFs")} on another site than the report page. That is usually a source the '
+                     'report cites, not the report. Check each and add it to content/thinktanks/pdf_fixes.csv (remove, replace or keep).', odd)
 
 
 def apply_links(cfg, rows, rep, ds):
