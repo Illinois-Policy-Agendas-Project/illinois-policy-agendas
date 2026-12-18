@@ -936,6 +936,7 @@ def build_tt(cfg, valid, rep):
         rep.error(ds, f'Missing columns: {", ".join(missing)}')
         return []
     bad, rows, ids = [], [], Counter(df[c['id']])
+    rename = cfg['thinktanks'].get('rename', {})
     dup = [f'id {k}' for k, n in ids.items() if n > 1]
     if dup:
         rep.error(ds, f'{pl(len(dup), "report id is", "report ids are")} used more than once. Each report needs its own id because the id is its web address.', dup)
@@ -946,6 +947,8 @@ def build_tt(cfg, valid, rep):
                      fix_text(r[c['title']]) or '', fix_text(r.get(c['abstract'])) or '', fix_text(r.get(c['url'])), fix_text(r.get(c['pdf'])), code])
     add_new_reports(cfg, valid, rep, ds, rows, bad)
     apply_links(cfg, rows, rep, ds)
+    for r in rows:   # names corrected for the site ([thinktanks] rename in config.toml), new reports included
+        r[1] = rename.get(r[1], r[1])
     if bad:
         rep.error(ds, f'{pl(len(bad), "report has a code", "reports have codes")} not in the codebook.', bad)
     undated = sum(1 for r in rows if r[3] is None)

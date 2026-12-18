@@ -113,6 +113,9 @@ first_since = "2006-01-01"
 # Organizations to look back through again, to pick up reports a run missed (reports on file, or deleted by coders,
 # are skipped). Cheap for WordPress sources; it can be emptied once the missing reports are in.
 recheck = []
+# Organizations whose name in the reports file is wrong: shown on the site under the right name. The files (and
+# [[thinktanks.sources]] below) keep the old name, so report updates still match the reports already on file.
+rename = { "Institute for Government and Public Affairs" = "Institute of Government and Public Affairs" }
 
 # Where to look for each organization's new reports. `org` must match the think_tank column.
 #   kind = "wp"     a WordPress site's listing (`type` is the post type: "posts", or e.g. "report")
