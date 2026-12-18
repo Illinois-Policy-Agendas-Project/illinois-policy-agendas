@@ -117,6 +117,10 @@ recheck = []
 # [[thinktanks.sources]] below) keep the old name, so report updates still match the reports already on file.
 rename = { "Institute for Government and Public Affairs" = "Institute of Government and Public Affairs" }
 
+# Other sites where an organization publishes its own report PDFs (a second domain, an old blog, a partner). A PDF
+# elsewhere is usually a source a report cites, and the check lists it for review (content/thinktanks/pdf_fixes.csv).
+pdf_hosts = ["illinoisupdate.com", "illinoisepi.files.wordpress.com", "midwestepi.files.wordpress.com", "midwestepi.org", "ler.illinois.edu", "d2dv7hze646xr.cloudfront.net"]
+
 # Where to look for each organization's new reports. `org` must match the think_tank column.
 #   kind = "wp"     a WordPress site's listing (`type` is the post type: "posts", or e.g. "report")
 #   kind = "links"  links on a listing page whose address matches `match` (a regular expression)

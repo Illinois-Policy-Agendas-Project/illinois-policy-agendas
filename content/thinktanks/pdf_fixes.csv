@@ -1,0 +1,40 @@
+id,action,pdf,note
+48,remove,,Linked PDF is SB 2510 (FY27 budget bill) from the footnotes; the report page has no PDF of its own
+50,remove,,Linked PDF is the City of Chicago 2026 Budget Forecast from the footnotes; no PDF of its own
+55,remove,,Linked PDF is the Governor's FY25 Economic and Fiscal Policy Report from the footnotes; no PDF of its own
+56,remove,,Linked PDF is a different Illinois Policy report (hidden health-care costs) cited in the text; no PDF of its own
+164,remove,,Linked PDF is a different MEPI report (climate change and infrastructure in Indiana); no PDF of this report
+206,remove,,Linked PDF is an Indiana IEDC compliance report from the footnotes; no PDF of its own
+248,remove,,Linked PDF is the Civic Federation FY2017 budget roadmap from the footnotes; no PDF of its own
+272,remove,,Linked file is a BEA web page from the footnotes; no PDF of its own
+750,remove,,Linked PDF is the Cook County Treasurer's 2022 scavenger sale study from the footnotes; no PDF of its own
+751,remove,,Linked PDF is a City of Chicago reentry report from the footnotes; no PDF of its own
+752,remove,,Linked PDF is a 2005 Mississippi House bill from the footnotes; no PDF of its own
+770,remove,,Linked PDF is an Education Commission of the States guide from the footnotes; no PDF of its own
+774,remove,,Linked PDF is the Governor's FY23 Economic and Fiscal Policy Report from the footnotes; no PDF of its own
+782,remove,,Linked PDF is the City of Chicago 2022 budget overview from the footnotes; no PDF of its own
+786,remove,,Linked PDF is an IZA discussion paper from the footnotes; no PDF of its own
+790,remove,,Linked PDF is only the report's appendix; the report itself is the web page
+799,remove,,Linked PDF is the 2009 Illinois Reform Commission report from the footnotes; no PDF of its own
+803,remove,,Linked PDF is only the report's appendix; the report itself is the web page
+806,remove,,Linked PDF is an Illinois Jobs Now press packet from the footnotes; no PDF of its own
+820,remove,,Linked PDF is a Wirepoints pension report from the footnotes; no PDF of its own
+829,remove,,Linked PDF is a Lincoln Institute study on the Cook County Assessor's site from the footnotes; no PDF of its own
+158,replace,https://www.illinoisepi.org/publications/reports/state-of-the-unions-2018-minnesota-final.pdf,Linked PDF was a different report (right-to-work in the Midwest); this is the report's own PDF
+223,replace,https://www.illinoisepi.org/publications/reports/turnover-in-mn-construction.pdf,Linked PDF was a demographic outlook from the footnotes; this is the report's own PDF
+227,replace,https://www.illinoisepi.org/publications/reports/the-energy-sector-in-minnesota-mepi-economic-commentary-final.pdf,Linked PDF was a GE/Minnesota state study from the footnotes; this is the report's own PDF
+259,replace,https://www.illinoisepi.org/countrysidenonprofit/wp-content/uploads/2013/10/ILEPI-on-State-Taxes-A-Comparative-Evaluation-FINAL.pdf,Linked PDF was an IGPA Fiscal Futures report from the footnotes; this is the report's own PDF
+282,replace,https://www.illinoisepi.org/countrysidenonprofit/wp-content/uploads/2013/10/ILEPI-Policy-Brief-Benefits-of-the-Illiana_Indiana-Perspective2.pdf,Linked PDF was a NIRPC staff analysis from the footnotes; this is the report's own PDF
+886,replace,https://files.illinoispolicy.org/wp-content/uploads/2015/02/debt_service.pdf,Linked PDF was a CGFA budget summary from the footnotes; this is the report's own PDF
+889,replace,https://files.illinoispolicy.org/wp-content/uploads/2014/11/NLB-PT-Obamacare1.pdf,Linked PDF was a CMS letter from the footnotes; this is the report's own PDF
+145,keep,,Hosted by a partner (West Virginia AFL-CIO); the report itself
+247,keep,,Hosted by VoteVets; the report itself
+671,keep,,The ITE Journal article that is the report
+906,replace,https://files.illinoispolicy.org/wp-content/uploads/2014/02/The-Crisis-Hits-Home-Illinois-Local-Pension-Problem.pdf,Linked the appendix; this is the full report
+795,replace,https://files.illinoispolicy.org/wp-content/uploads/2025/06/IPI_2025_School-board-handbook.pdf,Linked the executive summary; this is the full handbook
+891,replace,https://files.illinoispolicy.org/wp-content/uploads/2014/10/Hudson_Rights_a1.pdf,Linked a sample letter; this is the report
+277,replace,https://www.illinoisepi.org/countrysidenonprofit/wp-content/uploads/2013/10/ILEPI-Policy-Brief-Collaborative-Development-P3s1.pdf,Linked a cited newsletter article; this is the policy brief
+304,replace,https://www.illinoisepi.org/publications/reports/ilepi-fact-sheet-safe-patient-limits.pdf,Linked the longer report it summarizes; this is the fact sheet
+274,remove,,ILEPI's page carries a different study's text and PDF (Self-Sufficient Construction Workers)
+934,remove,,Linked a cited list of charter proposals
+839,remove,,Linked a cited earlier study on fiscal notes
