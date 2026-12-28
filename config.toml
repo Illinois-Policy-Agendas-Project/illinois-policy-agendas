@@ -100,6 +100,9 @@ goatcounter = "ejfagan"
 
 [coding_sheet]
 id = "1jykXDjnBxuSfZo6nZbbL1PmKpAp0OIZJpnTBo7TGJY4"
+# A new bill that shares more than this percentage of its summary's wording with a coded bill of an earlier session gets
+# that bill's code, marked "Carried over" under Coder. Use 99 for identical summaries only, 100 to turn it off.
+carry_over = 75
 
 [thinktanks]
 file = "inputs/thinktanks/Illinois Think Tank Reports.xlsx"

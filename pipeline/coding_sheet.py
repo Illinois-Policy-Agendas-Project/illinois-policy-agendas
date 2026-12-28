@@ -9,6 +9,8 @@
 The sheet has two tabs per session and a Codebook tab that feeds the lists of codes. In "104th GA", each bill goes
 in once when it is introduced, and again whenever an amendment replaces everything after the enacting clause (unless it
 only reinserts the introduced bill): its row is updated, the earlier code moves to "Code before" and Subtopic is cleared.
+A new bill that nearly repeats a coded bill of an earlier session comes with that bill's code: Coder says "Carried over"
+and Notes which bill it came from ([coding_sheet] carry_over in config.toml; earlier.carry() picks the bill).
 Rows coders delete don't come back. What has been added is remembered in state/coding_sheet.json.
 
 "104th GA laws" is the sheet's version of Check law codes: every law, grouped by code, with the codebook rule. A
@@ -35,6 +37,7 @@ LAW_WIDTHS = [80, 90, 200, 520, 220, 320, 120, 220, 90, 200, 70]
 DECISIONS = {'Correct': 'ok', 'Change code': 'recode', 'Unsure': 'unsure'}
 REVIEW_COLS = ['bill', 'decision', 'code', 'was', 'note', 'reviewer', 'reviewed_at']   # as in qc.py
 CODEBOOK = 'Codebook'
+CARRIED = 'Carried over'
 ROWS = 5000   # rows of each session tab that get the Subtopic list
 
 
@@ -153,10 +156,6 @@ def connect():
     return Sheets(sheet_id.strip(), info)
 
 
-def live_sessions():
-    return [int(s['ga']) for s in CFG['bills']['sessions'] if s.get('status') != 'upcoming']
-
-
 def read_tab(sh, title):
     """(header positions {column name: index}, [row lists]) of a tab; the header stays as coders arranged it."""
     rows = sh.values(f"'{title}'!A1:Z")
@@ -183,7 +182,7 @@ def write_csv(f, cols, rows):
 
 def pull(sh):
     tabs = sh.tabs()
-    for ga in live_sessions():
+    for ga in (int(s['ga']) for s in CFG['bills']['sessions']):   # a session gets its tab when its first bills are in
         if tab(ga) in tabs:
             pos, rows = read_tab(sh, tab(ga))
             if 'Bill' not in pos or 'Subtopic' not in pos:
@@ -302,6 +301,17 @@ def line(pos, row):
     return out
 
 
+def carried(x, names):
+    """The cells that give a bill the code of its earlier version, or {} if it has none in the current codebook."""
+    c = x.get('carry')
+    if not c or c['code'] not in names or x['rw']:
+        return {}
+    note = f'{c["pct"]}% the same summary as {c["from"]}'
+    if c['others']:
+        note += '. Coded differently: ' + ', '.join(f'{b} ({p}%) {label(code, names)}' for b, p, code in c['others'])
+    return {'Subtopic': text(label(c['code'], names)), 'Coder': CARRIED, 'Notes': note}
+
+
 def link(url):
     return f'=HYPERLINK("{url}","Status")' if url else ''
 
@@ -322,7 +332,7 @@ def push(sh):
         seen = seen or {}
         pos, rows = read_tab(sh, tab(ga))
         where = {cell(r, pos, 'Bill').strip(): i + 2 for i, r in enumerate(rows) if cell(r, pos, 'Bill').strip()}
-        new, updates, again = [], [], 0
+        new, updates, again, kept = [], [], 0, 0
         for bill in sorted(q, key=bill_order):
             x = q[bill]
             before = seen.get(bill)
@@ -332,9 +342,17 @@ def push(sh):
                     r = rows[where[bill] - 2]
                     old = cell(r, pos, 'Subtopic') or cell(r, pos, 'Code before')
                     again += 1
-                    for name, v in (('Why', f'Rewritten again {today}'), ('What the bill does now', text(x['now'])), ('Code before', text(old)), ('Subtopic', '')):
+                    cells = [('Why', f'Rewritten again {today}'), ('What the bill does now', text(x['now'])), ('Code before', text(old)), ('Subtopic', '')]
+                    if cell(r, pos, 'Coder') == CARRIED:   # the earlier session's code no longer applies
+                        cells += [('Coder', ''), ('Notes', '')]
+                    for name, v in cells:
                         if name in pos:
                             updates.append((f"'{tab(ga)}'!{col(pos[name])}{where[bill]}", [[v]]))
+                elif not any(cell(rows[where[bill] - 2], pos, n).strip() for n in ('Subtopic', 'Coder', 'Notes')):
+                    # an untouched row whose earlier version has been coded since
+                    more = carried(x, names)
+                    kept += bool(more)
+                    updates += [(f"'{tab(ga)}'!{col(pos[n])}{where[bill]}", [[v]]) for n, v in more.items() if n in pos]
             elif first:
                 if x['code'] is None:
                     why = 'New bill'
@@ -345,8 +363,10 @@ def push(sh):
             elif x['rw'] > (before or 0):
                 why = 'Placeholder given content' if x['shell'] else 'Rewritten by amendment'
             if why:
+                more = carried(x, names)
+                kept += bool(more)
                 new.append(line(pos, {'Bill': bill, 'Why': why, 'Added': today, 'Short description': text(x['short']), 'What the bill does now': text(x['now']),
-                                      'Code before': text(label(x['code'], names)), 'ILGA': link(x['url'])}))
+                                      'Code before': text(label(x['code'], names)), 'ILGA': link(x['url']), **more}))
             seen[bill] = x['rw']
         if new:
             sh.append(f"'{tab(ga)}'!A1", new)
@@ -354,7 +374,8 @@ def push(sh):
             sh.write(updates)
         state[str(ga)] = seen
         print(f'{tab(ga)}: added {len(new):,} bill{"s" if len(new) != 1 else ""} to the coding sheet'
-              + (f'; {again:,} already there were rewritten again' if again else '') + '.')
+              + (f'; {again:,} already there were rewritten again' if again else '')
+              + (f'; {kept:,} came with the code of an earlier version' if kept else '') + '.')
         push_laws(sh, ga, queue['laws'].get(str(ga), {}), names, queue.get('rules', {}))
     STATE.parent.mkdir(parents=True, exist_ok=True)
     STATE.write_text(json.dumps(state))

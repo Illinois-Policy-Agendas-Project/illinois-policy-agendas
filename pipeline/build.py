@@ -649,6 +649,9 @@ def write_coding_queue(cfg, codebook, sessions, path):
     doc = path.parent / 'site' / 'data' / 'codebook_doc.json'
     if doc.exists():
         out['rules'] = {str(sb['code']): sb.get('rule', '') for m in json.loads(doc.read_text(encoding='utf-8')).get('majors', []) for sb in m.get('subs', [])}
+    # codes new bills can take from earlier sessions; not from a bill an amendment rewrote, whose code is for the new content
+    above = cfg.get('coding_sheet', {}).get('carry_over', 100)
+    coded = {(int(s['ga']), b['bill']): b['sub'] for s in sessions for b in s['bills'].values() if b['sub'] is not None and not rewrites(b['synopsis'])[0]}
     for s in sessions:
         if s.get('upcoming'):
             continue
@@ -664,6 +667,8 @@ def write_coding_queue(cfg, codebook, sessions, path):
             q[b['bill']] = {'rw': n, 'code': b['sub'], 'law': (b.get('stage') or 0) >= 5, 'shell': bool(re.search(r'-TECH$', b['short'] or '', re.I)),
                             'short': b['short'], 'now': now, 'intro': b['intro'], 'sponsor': b['sponsors_raw'].split(',')[0].strip(),
                             'url': url}
+            if b['sub'] is None and not n:
+                q[b['bill']]['carry'] = earlier.carry(s.get('earlier', {}).get(b['bill'], []), coded, above)
         out['sessions'][str(s['ga'])] = q
         out['laws'][str(s['ga'])] = laws
     path.write_text(json.dumps(out))
@@ -814,7 +819,8 @@ def find_earlier(sessions, rep):
                     'pa': b['pa'] or '', 'refs': refs.get((int(s['ga']), b['bill']), ''), 'text': b['synopsis'] or ''} for s in live for b in s['bills'].values()]
         found = earlier.find(current, past)
         for s in live:
-            hit = [h for (g, _), h in found.items() if g == int(s['ga'])]
+            s['earlier'] = {bill: h for (g, bill), h in found.items() if g == int(s['ga'])}
+            hit = list(s['earlier'].values())
             rep.note(ds, f'{s["ga"]}th GA: {len(hit):,} of {len(s["bills"]):,} bills resemble one from an earlier session, {sum(any(x[2] for x in h) for h in hit):,} of them almost word for word.')
         return found, earlier.later(found, {int(s['ga']) for s in live})
     except Exception as e:  # noqa: BLE001 - optional; never block publishing over it

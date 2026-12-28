@@ -24,6 +24,14 @@ Bills that need a code collect in a Google Sheet, one tab per session ("104th GA
   the introduced bill again), with its earlier code under **Code before**. Leader placeholder bills that got real
   content say **Placeholder given content**.
 
+A new bill whose summary shares more than 75% of its wording with a coded bill from an earlier session arrives with that
+bill's code already picked. **Coder** says **Carried over** and **Notes** names the bill and the percentage, and any other
+close match with a different code. These codes go on the site like any other, so filter **Coder** for "Carried over" to
+check them: replace it with your initials, and change the code if it's wrong. When coders coded House and Senate versions
+of the same 104th bill separately, the codes agreed 91% of the time for identical summaries but only about 64% at 76–99%,
+so check those first. Bills an amendment rewrote neither give nor take a code. The cutoff is `carry_over` in
+`config.toml`.
+
 For each row, read **What the bill does now** (the synopsis from the last rewrite on; **Status** opens it on
 ilga.gov) and pick a **Subtopic** from the list: type a code or a few words to search it. If the earlier code still
 fits, pick it again. Put your initials under **Coder**. Delete rows that don't need a code; they don't come back.
