@@ -2507,12 +2507,12 @@ function earlierSection(r, el){
   const END = ['', 'Did not get out of committee', 'Approved in committee, did not pass', 'Passed one chamber', 'Passed both chambers, not enacted'];
   get(`bills/${r.x.ga}/e/${billSlice(r)}`).then(D=>{ const d = D[r.key]; if (!d || !el.isConnected) return;
     const first = ga => 2003 + 2*(ga - 93), span = ga => `${first(ga)}–${first(ga)+1}`, e = d.e || [], gas = [...new Set(e.map(x=>x[0]))];
-    const row = ([ga, bill, near, short, sponsor, stage, pa])=>{ const id = `${ga}-${bill.replace(' ','')}`, here = BYKEY().get(id), [t, n] = bill.split(' ');
+    const row = ([ga, bill, near, short, sponsor, stage, pa, pct])=>{ const id = `${ga}-${bill.replace(' ','')}`, here = BYKEY().get(id), [t, n] = bill.split(' ');
       const url = here ? href(here) : `https://ilga.gov/ftp/legislation/${ga}/BillStatus/HTML/${String(ga).padStart(3,'0')}00${t}${n.padStart(4,'0')}.html`;
       const st = here ? here.x.stage||1 : stage, act = here ? here.x.pa : pa, live = here && here.x.ga === LATEST;
       return `<li><div><a href="${esc(url)}"${here ? '' : ' target="_blank" rel="noopener"'}><span class="mono">${esc(bill)}</span> ${esc(here ? here.x.short : billTitle(short) || 'No short title')}${here ? '' : ' ↗'}</a>
           <div class="muted">${[here && chiefOf(here)?.title || sponsor, st===5 ? '' : live ? STAGES[st-1] : END[st]].filter(Boolean).map(esc).join(' · ')}${st===5 ? `${here && chiefOf(here) || sponsor ? ' · ' : ''}<b>Became law</b>${act ? ` (Public Act ${esc(act)})` : ''}` : ''}</div></div>
-        <span class="chip">${near ? 'Nearly the same' : 'Similar'}</span></li>`; };
+        <span class="chip">${near ? 'Nearly the same' : 'Similar'}${pct!=null ? ` · ${pct}%` : ''}</span></li>`; };
     const block = (ga, rows, more) => `<div class="ev"><h3>${gaName(ga)} <span class="muted">${span(ga)}</span></h3><ul>${rows.slice(0,3).map(row).join('')}</ul>${rows.length>3 ? `<details><summary>${pl(rows.length-3, 'more bill')} from this assembly</summary><ul>${rows.slice(3).map(row).join('')}</ul></details>` : ''}</div>`;
     const of = (list, ga) => list.filter(x=>x[0]===ga), near = e.filter(x=>x[2]), law = e.filter(x=>x[5]===5), lgas = [...new Set((d.l||[]).map(x=>x[0]))];
     const blocks = gas.map(ga=>block(ga, of(e, ga)));
@@ -2521,7 +2521,7 @@ function earlierSection(r, el){
     el.innerHTML = `${lgas.length ? `${e.length ? '<p class="ev-s"><b>It came back.</b> Bills like this one were introduced again later:</p>' : ''}${lgas.map(ga=>block(ga, of(d.l, ga))).join('')}${e.length ? '<p class="ev-s"><b>Before this one</b></p>' : ''}` : ''}
       ${e.length ? `<p class="ev-s">${near.length ? 'Nearly the same bill' : 'A similar bill'} was introduced in ${(gs=>gs.length===1 ? `the ${gaName(gs[0])} (${span(gs[0])})` : `${gs.length} earlier General Assemblies, first in ${first(Math.min(...gs))}–${first(Math.min(...gs))+1}`)(near.length ? [...new Set(near.map(x=>x[0]))] : gas)}.${law.length ? ` ${law.length===1 ? 'One of the bills below' : `${law.length} of the bills below`} became law.` : ''}</p>` : ''}
       ${blocks.slice(0,3).join('')}${blocks.length>3 ? `<details class="ev-m"><summary>${pl(blocks.length-3, 'more assembly', 'more assemblies')}</summary>${blocks.slice(3).join('')}</details>` : ''}
-      <p class="muted ev-n">Found by comparing ILGA's summaries of bills as introduced, back to 2003. The bills' full texts may differ, and versions with a reworded summary can be missed. Placeholder and appropriations bills are left out.</p>`;
+      <p class="muted ev-n">Found by comparing ILGA's summaries of bills as introduced, back to 2003. The percentage is the share of the two summaries' wording that is the same, ignoring dates. The bills' full texts may differ, and versions with a reworded summary can be missed. Placeholder and appropriations bills are left out.</p>`;
   }).catch(()=>{});   // optional: the rest of the page stands without it
 }
 
