@@ -17,7 +17,7 @@ requests, which this keeps, so a first pass over a session takes days of run tim
 bills that had a committee vote or hearing first, then bills only assigned to a committee. After that a bill is checked
 again only when ILGA lists new actions for it (pipeline/fetch_actions.py's bill_actions.csv).
 
-Writes, per session, to Website/inputs/witness_slips/<ga>/ (saved to Dropbox by the update; not shown on the site):
+Writes, per session, to Website/inputs/witness_slips/<ga>/ (saved to Dropbox by the update; pipeline/slips.py sums them up for the bill pages):
     slips.csv     ga, bill, version_id, version, name, firm, representing, position, committee, hearing: one row per slip
     state.json    per bill: ILGA's id, the versions, how many actions it had when checked, when, and its slip count
 """

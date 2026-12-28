@@ -114,11 +114,15 @@ The same update also runs on GitHub's servers (`.github/workflows/update.yml`), 
   report was published somewhere else (a journal article, a book, a video), the site links to it there instead, as
   "Original publication" (through doi.org when the publisher's old link has closed).
 - **Witness slips** (who supported or opposed each bill at its committee hearings, and for whom) are collected from
-  ILGA by `pipeline/fetch_slips.py` into `inputs/witness_slips/<ga>/slips.csv` in Dropbox, one row per slip; they are
-  not on the site yet. ILGA asks for 10 seconds between requests, so the nightly update spends 40 minutes on it and
+  ILGA by `pipeline/fetch_slips.py` into `inputs/witness_slips/<ga>/slips.csv` in Dropbox, one row per slip; bill
+  pages show them under "Who supported and opposed it" (`pipeline/slips.py`; a bill without collected slips has no such
+  section). **As of December 2026 ILGA has refused every request from GitHub, so nothing has been collected.** Slips can also
+  come from ILGA's own text exports: save them, under any name ending in `.txt`, in `inputs/witness_slips/<ga>/exports/`,
+  and the next update reads them. When the collector is let in, ILGA asks for 10 seconds between requests, so the nightly update spends 40 minutes on it and
   the first pass over a session takes weeks that way; to finish sooner, run **Actions** → **Collect witness slips**
   (up to 5.5 hours a run, each continuing where the last stopped). After the first pass a bill is checked again only
-  when it has new actions. Slips name private individuals as well as organizations, so keep the file private.
+  when it has new actions. Slips name private individuals as well as organizations, so keep the file private; the site names organizations and only
+  counts everyone else.
   If ILGA refuses the collector (HTTP 403), it stops at once and waits a week before asking again from that place
   (GitHub and lab computers are tracked separately). To run it on a lab computer, from a copy of this repository:
   `IL_AGENDAS_DATA="<Dropbox>/Academic/UIC/Research/IAP/Website" python3 pipeline/fetch_slips.py --minutes 60`

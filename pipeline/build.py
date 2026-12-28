@@ -12,6 +12,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 import ftfy
+import slips
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent          # this repository: code, site template, content, build output
@@ -500,7 +501,7 @@ def build_bills(cfg, valid, rep):
         coded = sum(1 for b in bills.values() if b['sub'] not in (None,))
         rep.stats[ds] = {'records': n, 'coded': coded, 'uncoded': n - coded}
         all_sponsor_strings += [b['sponsors_raw'] for b in bills.values() if b['sponsors_raw']]
-        sessions.append({'ga': ga, 'years': sess.get('years', ''), 'bills': bills, 'dated': load_dated_actions(sess, ga, bills, rep, ds), 'sheet_waiting': sheet_waiting})
+        sessions.append({'ga': ga, 'years': sess.get('years', ''), 'bills': bills, 'dated': load_dated_actions(sess, ga, bills, rep, ds), 'slips': load_slips(ga, bills, rep, ds), 'sheet_waiting': sheet_waiting})
 
     # sponsors across all sessions
     sp = SponsorParser(all_sponsor_strings)
@@ -790,6 +791,19 @@ def load_dated_actions(sess, ga, bills, rep, ds):
     if len(out) < 0.9 * len(bills):
         rep.warn(ds, f'Only {len(out):,} of {len(bills):,} bills have dated actions. Run "Update bills from ILGA" again to fill in the rest.')
     return dict(out)
+
+
+def load_slips(ga, bills, rep, ds):
+    """{bill key: who supported and opposed it} from the witness slips collected for the session (pipeline/slips.py)."""
+    try:
+        got, none = slips.load(DATA / 'inputs' / 'witness_slips' / str(ga), {b['bill'] for b in bills.values()}, lambda t: rep.warn(ds, t))
+        out = {f"{ga}-{b.replace(' ', '')}": v for b, v in slips.summarize(got, none).items()}
+    except Exception as e:  # noqa: BLE001 - optional; never block publishing over it
+        rep.warn(ds, f'Could not read the witness slips: {e}. They are left off the bill pages.')
+        return {}
+    if out:
+        rep.note(ds, f'Witness slips for {len(got):,} of {len(bills):,} bills ({sum(sum(v["n"]) for v in out.values()):,} slips); {len(none):,} more were checked and had none.')
+    return out
 
 
 VETO = re.compile(r'Vetoed|Total Veto|Amendatory Veto')
@@ -1425,6 +1439,7 @@ def write_site(cfg, codebook, sessions, people, links, sots, tt, rep, profiles=N
             b['veto'] = 1 if b['veto'] else 0
     rows = [[k] + [b[c] for c in cols[1:]] for s in sessions for k, b in sorted(s['bills'].items(), key=lambda kv: (kv[1]['intro'] or '', kv[0]))]
     files['bills'] = dump(d / 'bills' / 'summary.json', {'cols': cols, 'rows': rows})
+    slip_slices = {}   # which slices have witness slips, so a bill page asks only for a file that exists
     for s in sessions:
         ga = s['ga']
         if s.get('upcoming'):
@@ -1450,6 +1465,12 @@ def write_site(cfg, codebook, sessions, people, links, sots, tt, rep, profiles=N
                 shutil.copytree(old_days / 'day', d / 'bills' / str(ga) / 'day', dirs_exist_ok=True)
                 shutil.copyfile(old_days / 'days.json', d / 'bills' / str(ga) / 'days.json')
                 files[f'days-{ga}'] = hashlib.sha1((old_days / 'days.json').read_bytes()).hexdigest()[:10]
+        if s.get('slips'):
+            parts = defaultdict(dict)
+            for k, v in s['slips'].items():
+                parts[bill_slice(s['bills'][k])][k] = v
+            files[f'slips-{ga}'] = hashlib.sha1(''.join(dump(d / 'bills' / str(ga) / 'w' / f'{n}.json', p) for n, p in sorted(parts.items())).encode()).hexdigest()[:10]
+            slip_slices[str(ga)] = sorted(parts)
     files['people'] = dump(d / 'people.json', {'people': people})
     files['sots'] = dump(d / 'sots.json', {'cols': SOTS_COLS, 'rows': sots})
     for src, dest in logo_copies:
@@ -1479,7 +1500,7 @@ def write_site(cfg, codebook, sessions, people, links, sots, tt, rep, profiles=N
         'sessions': [{'ga': s['ga'], 'years': s['years'], 'bills': len(s['bills']), 'coded': sum(1 for b in s['bills'].values() if b['sub'] is not None),
                       **({'upcoming': True, 'starts': s.get('starts', '')} if s.get('upcoming') else {})} for s in sessions],
         'counts': {'sots': len(sots), 'tt': len(tt), 'people': len(people)},
-        'changes': rep.changes, 'v': files, 'slice': SLICE,
+        'changes': rep.changes, 'v': files, 'slice': SLICE, 'slips': slip_slices,
         **({'goatcounter': cfg['analytics']['goatcounter'].strip()} if cfg.get('analytics', {}).get('goatcounter', '').strip() else {}),
     }
     dump(d / 'manifest.json', manifest)

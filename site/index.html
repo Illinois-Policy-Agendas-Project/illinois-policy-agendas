@@ -119,6 +119,9 @@ input[type=search]{padding:8px 12px}
 a.rl,a.spn,.oc-links a{padding-block:5.5px}   /* taller touch targets, same line spacing */
 td:has(> a.rl) > .muted{margin-top:4px}
 @media (max-width:360px){ .flogo.uic-lockup{flex-wrap:wrap;max-width:100%} .flogo svg{max-width:100%} }
+.slipbar{display:flex;height:12px;gap:2px;margin:2px 0 12px} .slipbar i{display:block;min-width:0} .slipbar .s{background:var(--s-bills)} .slipbar .o{background:var(--s-sots)}
+.slips{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px 28px} .slip h3{font-size:14px;margin:0 0 4px;padding-left:10px;border-left:4px solid var(--s-bills)} .slip.o h3{border-color:var(--s-sots)} .slip p{margin:6px 0 0;font-size:12.5px}
+.slip ul{list-style:none;margin:0;padding:0} .slip li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13.5px;overflow-wrap:anywhere} .slip summary,.slip-v summary{cursor:pointer;font-size:13px;padding:6px 0;color:var(--ink-2)} .slip-n{margin:10px 0 0;font-size:12.5px}
 #view:has(> .loading){min-height:100vh}   /* keeps the footer from jumping when the page arrives */
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:6px;font-size:13.5px;z-index:20}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;display:flex;flex-direction:column;gap:10px;min-width:0}
@@ -974,7 +977,7 @@ let YMAX = 9999;   // the newest year in the data, once it is loaded
 const billSlice = r => r.x.type + Math.floor(+r.x.bill.split(' ')[1] / (MAN?.slice || 500));
 const SLICE_ACTS = {};
 const loadActsFor = r => SLICE_ACTS[`${r.x.ga}/${billSlice(r)}`] ||= get(`bills/${r.x.ga}/a/${billSlice(r)}`);
-const vkey = f => ({'bills/summary':'bills', thinktanks:'tt'})[f] || f.replace(/^bills\/(\d+)\/[ad]\/\w+$/,'slices-$1').replace(/^bills\/(\d+)\/day\/[\d-]+$/,'days-$1').replace(/^bills\/(\d+)\/(\w+)$/,'$2-$1');
+const vkey = f => ({'bills/summary':'bills', thinktanks:'tt'})[f] || f.replace(/^bills\/(\d+)\/w\/\w+$/,'slips-$1').replace(/^bills\/(\d+)\/[ad]\/\w+$/,'slices-$1').replace(/^bills\/(\d+)\/day\/[\d-]+$/,'days-$1').replace(/^bills\/(\d+)\/(\w+)$/,'$2-$1');
 const get = f => { const e = EARLY[f]; if (e){ delete EARLY[f]; return e.catch(()=>getNow(f)); } return getNow(f); };
 const getNow = f => fetch('data/'+f+'.json?v='+(MAN?.v?.[vkey(f)] || '')).then(r=>{ if (!r.ok) throw new Error(f); return r.json(); });
 const gaName = ga => `${ga}th General Assembly`;
@@ -2492,6 +2495,25 @@ async function progDates(r){
   if ((r.x.stage||1) === 4 && !r.x.veto && sent){ last.classList.add('wait'); $('.pd', last).textContent = `Sent to the governor ${fd(sent)}`; }
 }
 
+/* witness slips filed for the bill's committee hearings, by organization; people who filed for themselves are only counted
+   (pipeline/slips.py). A bill whose slips have not been collected has no section. */
+function slipsSection(r, el){
+  const box = el.closest('section'); box.hidden = true;
+  get(`bills/${r.x.ga}/w/${billSlice(r)}`).then(W=>{ const w = W[r.key]; if (!w || !el.isConnected) return;
+    const [s, o, n] = w.n, both = s + o, all = both + n; box.hidden = false;
+    if (!all){ el.innerHTML = '<p class="muted" style="margin:0">No witness slips were filed on this bill.</p>'; return; }
+    const side = (k, title, list, ind, tot)=>{ const li = ([name, c])=>`<li><span>${esc(name)}</span><span class="num muted">${fmt(c)}</span></li>`, top = list.slice(0, 8), more = list.slice(8);
+      return `<div class="slip ${k}"><h3>${title} <span class="num">${fmt(tot)}</span></h3>
+        ${list.length ? `<ul>${top.map(li).join('')}</ul>${more.length ? `<details><summary>${pl(more.length, 'more organization')}</summary><ul>${more.map(li).join('')}</ul></details>` : ''}` : `<p class="muted">${tot ? 'No organizations named.' : 'None filed.'}</p>`}
+        ${ind ? `<p class="muted">${list.length ? 'Plus ' : ''}${pl(ind, 'slip')} from individuals or without a recognized organization</p>` : ''}</div>`; };
+    el.innerHTML = `${both ? `<div class="slipbar" role="img" aria-label="${fmt(s)} in support, ${fmt(o)} opposed"><i class="s" style="flex:${s}"></i><i class="o" style="flex:${o}"></i></div>` : ''}
+      <div class="slips">${side('s', 'Support', w.s, w.ind[0], s)}${side('o', 'Oppose', w.o, w.ind[1], o)}</div>
+      ${n ? `<p class="muted slip-n">${pl(n, 'more slip')} took no position on the merits.</p>` : ''}
+      ${w.v ? `<details class="slip-v"><summary>By version of the bill</summary><div class="ctab" tabindex="0" role="region" aria-label="Slips by version"><table><thead><tr><th scope="col">Version</th><th scope="col">Support</th><th scope="col">Oppose</th><th scope="col">No position</th></tr></thead><tbody>${w.v.map(([l, ...c])=>`<tr><th scope="row">${esc(l)}</th>${c.map(x=>`<td>${fmt(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>` : ''}
+      <p class="muted slip-n">Witness slips are statements filed with the General Assembly before committee hearings. Anyone can file one, and groups often ask their members to, so the counts show who was organized, not public opinion.</p>`;
+  }).catch(()=>{});   // optional: the rest of the page stands without it
+}
+
 /* ---- bill page ---- */
 SECTIONS.bill.push(
   { id:'synopsis', title:'Synopsis', render(r, el){ el.innerHTML = `<div class="prose mclamp">${esc(r.x.synopsis) || '<span class="muted">No synopsis in the data.</span>'}</div>`; } },
@@ -2509,6 +2531,7 @@ SECTIONS.bill.push(
         $('#st-all', el)?.addEventListener('click', e=>{ const ol = $('#st-ol', el), all = ol.classList.toggle('keyonly') === false; e.target.setAttribute('aria-expanded', all);
           e.target.textContent = all ? 'Show key steps only' : `Show all ${steps.length + 1} steps`; $('#st-n', el).textContent = all ? `All ${steps.length + 1} steps` : `${steps.length - minor + 1} key steps of ${steps.length + 1}`; }); })
       .catch(()=>{ el.innerHTML = '<p class="muted" style="margin:0">The history file did not load. Reload the page to try again.</p>'; }); } },
+  { id:'slips', title:'Who supported and opposed it', show: r=>!!MAN.slips?.[r.x.ga]?.includes(billSlice(r)), render: slipsSection },
   { id:'related', title:'Related records', render(r, el){ crossSection(r, el); } },
   { id:'facts', title:'At a glance', side:true, render(r, el){ const x=r.x;
       el.innerHTML = factList([['Number',`<span class="mono">${esc(x.bill)}</span>`],['Type',esc(BILLTYPE[x.type]||x.type)],['Chamber',esc(x.chamber)],['Introduced',fd(x.intro)],['Latest action',`${esc(x.last_action)}<div class="muted">${fd(x.last_date)}</div>`],['Furthest stage',`<span class="stage s${x.stage}">${STAGES[(x.stage||1)-1]}</span>`], x.cmte && ['Approved by', cmLinkOf(x.ga, x.cmte)], x.pa && ['Public Act', `${esc(x.pa)}${x.law_date?`<div class="muted">${fd(x.law_date)}</div>`:''}`], ['Session',`${gaName(x.ga)}<div class="muted">${esc(gaYears(x.ga))}</div>`]]); } },
