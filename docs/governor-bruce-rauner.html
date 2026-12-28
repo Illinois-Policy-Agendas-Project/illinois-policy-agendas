@@ -6,6 +6,20 @@
 <meta name="description" content="Governor Bruce Rauner&#x27;s 4 State of the State addresses (2015–2018), coded sentence by sentence by policy topic: what the addresses paid attention to, compared with other Illinois governors.">
 <link rel="canonical" href="https://www.illinoisagendas.org/governor-bruce-rauner">
 <title>Bruce Rauner · State of the State speeches · Illinois Policy Agendas Project</title>
+<script>
+/* Ask for the data every page needs while the page itself is still arriving; get() below uses these answers.
+   [file, its version's name in the manifest]; the last one is the newest session's sponsors. */
+var EARLY = {};
+(function(){
+  function j(u){ var p = fetch(u).then(function(r){ if (!r.ok) throw new Error(u); return r.json(); }); p.catch(function(){}); return p; }
+  EARLY.manifest = j('data/manifest.json?t=' + Date.now());
+  EARLY.manifest.then(function(m){
+    var v = m.v || {}, ga = Math.max.apply(null, m.sessions.filter(function(s){ return !s.upcoming; }).map(function(s){ return s.ga; }));
+    [['bills/summary','bills'], v.words ? ['sots_light','sots_light'] : ['sots','sots'], v.words ? ['tt_light','tt_light'] : ['thinktanks','tt'],
+     ['bills/' + ga + '/sponsors', 'sponsors-' + ga]].forEach(function(f){ if (v[f[1]]) EARLY[f[0]] = j('data/' + f[0] + '.json?v=' + v[f[1]]); });
+  }).catch(function(){});
+})();
+</script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <!-- link previews on social media and in messaging apps (the image is site/social.png) -->
 <meta property="og:type" content="website">
@@ -31,6 +45,7 @@
  "license":"https://creativecommons.org/licenses/by/4.0/"}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&family=Merriweather:wght@400;700&family=Oswald:wght@300;400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 /* Layout: masthead + tabs (home, three datasets, topics, the legislature (sponsors, parties, committees), search). Light-only. Styled after igpa.uillinois.edu (see the IGPA block at the end). */
@@ -39,7 +54,7 @@
   --bg:#ffffff; --band:#eef5fc; --sunk:#f4f7fb; --surface:#ffffff;
   --ink:#1b2330; --ink-2:#4b5566; --muted:#7b8494; --line:#e4e9f0; --line-2:#cfd7e2;
   --accent:#2c67ad; --btn:#dcebfb; --btn-ink:#1d4f8a; --sel:#e8f1fc; --mark:#fff1a8;
-  --s-bills:#5b9fe3; --s-sots:#ef8f5d; --s-tt:#45b98f;
+  --s-bills:#4a90d9; --s-sots:#dd7340; --s-tt:#2e9e76;   /* at least 3:1 against white */
   --t-bills:#e5f0fb; --t-sots:#fdeee5; --t-tt:#e2f5ec;
   --h0:#f7fafd; --h1:#e3eefa; --h2:#c9def5; --h3:#a8c9ee; --h4:#86b3e6;
   --f-display:"Source Serif 4", Georgia, serif; --f-ui:"Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif; --f-mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
@@ -66,19 +81,19 @@ header.mast{background:var(--band);border-bottom:1px solid var(--line)}
 .brand b{font-family:var(--f-display);font-size:22px;font-weight:600;letter-spacing:-.01em}
 .brand span{font-size:12.5px;color:var(--ink-2)}
 nav.tabs{display:flex;gap:4px;width:100%;overflow:visible;margin-top:6px;scrollbar-width:none}   /* the row of buttons scrolls on its own (.tabs-wide); the bar stays open so the subpage panel can hang below it */
-nav.tabs button{border:0;background:none;cursor:pointer;padding:10px 14px;font-size:14.5px;color:var(--ink-2);white-space:nowrap;display:inline-flex;align-items:center;gap:7px;border-bottom:3px solid transparent}
-nav.tabs button:hover{color:var(--ink)}
-nav.tabs button[aria-current="page"]{color:var(--ink);font-weight:600;border-bottom-color:var(--accent)}
+nav.tabs :is(button,[data-v]){border:0;background:none;cursor:pointer;padding:10px 14px;font-size:14.5px;color:var(--ink-2);white-space:nowrap;display:inline-flex;align-items:center;gap:7px;border-bottom:3px solid transparent}
+nav.tabs :is(button,[data-v]):hover{color:var(--ink)}
+nav.tabs :is(button,[data-v])[aria-current="page"]{color:var(--ink);font-weight:600;border-bottom-color:var(--accent)}
 nav.tabs .sep{width:1px;background:var(--line-2);margin:10px 6px}
-nav.tabs{flex-direction:column} .tabs-wide{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none} .tabs-wide [data-v="about"]{margin-left:auto}   /* the codebook sits at the far right */
+nav.tabs [data-v]{text-decoration:none} nav.tabs{flex-direction:column} .tabs-wide{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none} .tabs-wide [data-v="about"]{margin-left:auto}   /* the codebook sits at the far right */
 nav.tabs .menu-btn,nav.tabs .menu-panel{display:none}
 @media (max-width:560px){
   .tabs-wide{display:none} nav.tabs{margin-bottom:10px}
   nav.tabs .menu-btn{display:flex;align-items:center;gap:9px;width:100%;border:1px solid var(--line-2);background:var(--surface);border-radius:8px;padding:10px 12px;font:inherit;font-weight:600;color:var(--ink);cursor:pointer}
   .burger,.burger::before,.burger::after{display:block;width:16px;height:2px;background:var(--ink-2);border-radius:2px;position:relative} .burger::before,.burger::after{content:"";position:absolute;left:0} .burger::before{top:-5px} .burger::after{top:5px}
   nav.tabs .menu-panel:not([hidden]){display:flex;flex-direction:column;margin-top:6px;border:1px solid var(--line-2);border-radius:8px;background:var(--surface);padding:4px 0}
-  .menu-panel button{border:0;border-left:3px solid transparent;border-bottom:0!important;background:none;text-align:left;padding:10px 14px;font:inherit;color:var(--ink-2);display:flex;align-items:center;gap:8px;cursor:pointer}
-  .menu-panel button[aria-current="page"]{color:var(--ink);font-weight:600;border-left-color:var(--accent);background:var(--sunk)}
+  .menu-panel [data-v]{border:0;border-left:3px solid transparent;border-bottom:0!important;background:none;text-align:left;padding:10px 14px;font:inherit;color:var(--ink-2);display:flex;align-items:center;gap:8px;cursor:pointer}
+  .menu-panel [data-v][aria-current="page"]{color:var(--ink);font-weight:600;border-left-color:var(--accent);background:var(--sunk)}
   .menu-lbl{font-size:12.5px;letter-spacing:0;color:var(--muted);font-weight:600;padding:10px 14px 2px;border-top:1px solid var(--line);margin-top:4px}
 }
 
@@ -100,6 +115,17 @@ mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
 input[type=search],input[type=number],select{border:1px solid var(--line-2);background:var(--surface);border-radius:var(--r);padding:7px 10px;min-width:0;max-width:100%}
 input[type=search]{padding:8px 12px}
 .loading{padding:60px 0;text-align:center;color:var(--muted)}
+.ctab{margin-top:6px;font-size:12.5px} .ctab summary{cursor:pointer;color:var(--ink-2);width:fit-content;padding:4px 0} .ctab summary:hover{color:var(--ink);text-decoration:underline}
+.ctab-s{overflow:auto;max-height:320px;margin-top:4px} .ctab table{border-collapse:collapse} .ctab :is(th,td){padding:4px 12px 4px 0;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums} .ctab :is(th:first-child){text-align:left;font-weight:600}
+a.rl,a.spn,.oc-links a{padding-block:5.5px}   /* taller touch targets, same line spacing */
+td:has(> a.rl) > .muted{margin-top:4px}
+@media (max-width:360px){ .flogo.uic-lockup{flex-wrap:wrap;max-width:100%} .flogo svg{max-width:100%} }
+.slipbar{display:flex;height:12px;gap:2px;margin:2px 0 12px} .slipbar i{display:block;min-width:0} .slipbar .s{background:var(--s-bills)} .slipbar .o{background:var(--s-sots)}
+.slips{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px 28px} .slip h3{font-size:14px;margin:0 0 4px;padding-left:10px;border-left:4px solid var(--s-bills)} .slip.o h3{border-color:var(--s-sots)} .slip p{margin:6px 0 0;font-size:12.5px}
+.slip ul{list-style:none;margin:0;padding:0} .slip li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13.5px;overflow-wrap:anywhere} .slip summary,.slip-v summary{cursor:pointer;font-size:13px;padding:6px 0;color:var(--ink-2)} .slip-n{margin:10px 0 0;font-size:12.5px}
+.ev{margin:0 0 12px} .ev h3{font-size:14px;margin:0 0 2px} .ev h3 .muted{font-weight:400;font-size:12.5px} .ev-s{margin:0 0 12px;font-size:14.5px} .ev-n{margin:6px 0 0;font-size:12.5px}
+.ev ul{list-style:none;margin:0;padding:0} .ev li{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px} .ev li .muted{font-size:12.5px;margin-top:2px} .ev li .chip{flex:none} .ev li a{display:inline-block;padding:2px 0} .ev summary,.ev-m>summary{cursor:pointer;font-size:13px;padding:6px 0;color:var(--ink-2)}
+#view:has(> .loading){min-height:100vh}   /* keeps the footer from jumping when the page arrives */
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:6px;font-size:13.5px;z-index:20}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;display:flex;flex-direction:column;gap:10px;min-width:0}
 .chead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
@@ -332,7 +358,8 @@ a.spn{color:inherit;text-decoration:underline;text-decoration-color:var(--line-2
 .subrow:hover{background:var(--sel)}
 .seg button[disabled]{color:var(--muted);cursor:not-allowed}
 .upd{color:var(--muted);white-space:nowrap} .upd:not(:empty)::before{content:"· "}
-.loadbar{padding:10px 14px;margin-bottom:12px;border-radius:var(--r);background:var(--sel);color:var(--btn-ink);font-size:13.5px}
+#loadbar{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:70;margin:0;box-shadow:0 4px 16px rgba(10,25,50,.18)}
+.loadbar{padding:10px 14px;margin-bottom:12px;border-radius:var(--r);background:var(--sel);color:var(--ink);font-size:13.5px}
 table.cmp{border-collapse:collapse;width:100%;font-size:13.5px;min-width:620px}
 table.cmp th{font-size:12px;color:var(--ink-2);font-weight:600;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line-2);white-space:nowrap}
 table.cmp td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
@@ -478,7 +505,7 @@ ol.topsp li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:12px;
 @media (max-width:560px){ .org-logo.img.lg img{height:48px;max-width:150px} }
 .oc-name{font-weight:600;color:var(--ink);text-decoration:none;line-height:1.3;display:block} .oc-name:hover{color:var(--accent);text-decoration:underline}
 .oc-meta{font-size:12px;color:var(--muted);margin-top:2px}
-.oc-links{display:flex;flex-direction:column;gap:1px;margin-top:6px;font-size:12.5px}
+.oc-links{display:flex;flex-direction:column;gap:0;margin-top:6px;font-size:12.5px}
 @media (max-width:1100px){ .orglist{grid-template-columns:repeat(2,minmax(0,1fr))} }
 @media (max-width:560px){ .orglist{grid-template-columns:minmax(0,1fr)} }
 /* address cards on the Speeches tab */
@@ -556,13 +583,13 @@ header.mast{background:var(--navy);border-bottom:0;color:#fff}
 .mast .wrap{padding-block:16px 0}
 .brand b{font-family:var(--f-display);font-weight:400;font-size:25px;letter-spacing:.01em;color:#fff}
 .brand span{color:rgba(255,255,255,.72);font-size:12.5px} .upd{color:rgba(255,255,255,.72)}
-nav.tabs button{color:rgba(255,255,255,.82);font-size:15px;border-bottom-width:4px}
-nav.tabs button:hover{color:#fff}
-nav.tabs button[aria-current="page"]{color:#fff;font-weight:700;border-bottom-color:#fff}
+nav.tabs :is(button,[data-v]){color:rgba(255,255,255,.82);font-size:15px;border-bottom-width:4px}
+nav.tabs :is(button,[data-v]):hover{color:#fff}
+nav.tabs :is(button,[data-v])[aria-current="page"]{color:#fff;font-weight:700;border-bottom-color:#fff}
 /* the phone menu sits on a white card: keep its text dark whatever the hover/selected state */
 nav.tabs .menu-btn,nav.tabs .menu-btn:hover,nav.tabs .menu-btn:focus{color:var(--ink);font-weight:600;font-size:15px;border-bottom-width:1px;border-bottom-color:var(--line-2)}
-nav.tabs .menu-panel button,nav.tabs .menu-panel button:hover{color:var(--ink-2);font-weight:400;border-bottom:0}
-nav.tabs .menu-panel button[aria-current="page"]{color:var(--ink);font-weight:700;border-left-color:var(--navy)}
+nav.tabs .menu-panel [data-v],nav.tabs .menu-panel [data-v]:hover{color:var(--ink-2);font-weight:400;border-bottom:0}
+nav.tabs .menu-panel [data-v][aria-current="page"]{color:var(--ink);font-weight:700;border-left-color:var(--navy)}
 nav.tabs .sep{background:rgba(255,255,255,.25)}
 /* pale band behind page titles, full width */
 main{overflow-x:clip}
@@ -668,9 +695,9 @@ footer.foot .fcopy{grid-column:1/-1;border-top:1px solid rgba(255,255,255,.18);p
 /* one accent */
 a{color:var(--navy-2);text-decoration-color:var(--orange);text-decoration-thickness:1.5px;text-underline-offset:3px}
 a:hover{color:var(--orange-ink)}
-nav.tabs button[aria-current="page"]{border-bottom-color:var(--orange)}
+nav.tabs :is(button,[data-v])[aria-current="page"]{border-bottom-color:var(--orange)}
 .vtab[aria-current="page"]{border-bottom-color:var(--orange)}
-nav.tabs .menu-panel button[aria-current="page"]{border-left-color:var(--orange)}
+nav.tabs .menu-panel [data-v][aria-current="page"]{border-left-color:var(--orange)}
 .btn.primary::after{color:#ffb59c}
 footer.foot a{text-decoration-color:rgba(255,255,255,.55);text-decoration-thickness:1px} footer.foot a:hover{color:#fff;text-decoration-color:var(--orange)}
 .skip{color:#13294b}
@@ -790,7 +817,7 @@ details.dk-routine > summary .muted{font:13px var(--f-ui);margin-left:8px}
   <div class="tstrip" id="tstrip" role="img" aria-label="This session's bills by major topic"></div>
 </header>
 <div class="shell">
-  <main class="wrap" id="view" tabindex="-1"><div class="loading">Loading 19,656 coded records…</div></main>
+  <main class="wrap" id="view" tabindex="-1"><div class="loading" role="status">Loading the data…</div><noscript><p>This site needs JavaScript to show its data. The files behind it can be downloaded directly: <a href="data/bills/summary.json">bills</a>, <a href="data/sots.json">State of the State speeches</a> and <a href="data/thinktanks.json">think tank reports</a> (JSON).</p></noscript></main>
   <footer class="foot"><div class="wrap">
     <div><b class="fname">Illinois Policy Agendas Project</b>
       <div>Supported by the <a href="https://igpa.uillinois.edu" target="_blank" rel="noopener">Institute of Government and Public Affairs</a>, University of Illinois System. Based in the Department of Political Science, University of Illinois Chicago.</div></div>
@@ -946,29 +973,34 @@ const subOptions = (m, sel) => m==null ? '' : `<option value="">All subtopics in
    Bills load as a small summary for every session; each session's synopses, sponsors and histories
    load only when a view needs them (see need() below). */
 let ORGPROF = {}, MAN, SESSIONS = [], ALL_SESSIONS = [], LATEST, BYDS = {bills:[], sots:[], tt:[]};
-const LOADED = {details:new Set(), links:new Set(), slices:new Set()};
-/* synopses and histories also come in slices of 500 bill numbers (bills/<ga>/d/HB3.json is HB 1500-1999), so a bill page
-   loads only its own; bill_slice() in build.py makes them */
-const billSlice = r => r.x.type + Math.floor(+r.x.bill.split(' ')[1] / 500);
+const LOADED = {details:new Set(), links:new Set(), slices:new Set(), words:false};
+let YMAX = 9999;   // the newest year in the data, once it is loaded
+/* synopses and histories also come in slices of 100 bill numbers (bills/<ga>/d/HB15.json is HB 1500-1599), so a bill page
+   loads only its own; bill_slice() in build.py makes them, and the manifest gives the size */
+const billSlice = r => r.x.type + Math.floor(+r.x.bill.split(' ')[1] / (MAN?.slice || 500));
 const SLICE_ACTS = {};
 const loadActsFor = r => SLICE_ACTS[`${r.x.ga}/${billSlice(r)}`] ||= get(`bills/${r.x.ga}/a/${billSlice(r)}`);
-const vkey = f => ({'bills/summary':'bills', thinktanks:'tt'})[f] || f.replace(/^bills\/(\d+)\/[ad]\/\w+$/,'slices-$1').replace(/^bills\/(\d+)\/day\/[\d-]+$/,'days-$1').replace(/^bills\/(\d+)\/(\w+)$/,'$2-$1');
-const get = f => fetch('data/'+f+'.json?v='+(MAN?.v?.[vkey(f)] || '')).then(r=>{ if (!r.ok) throw new Error(f); return r.json(); });
-const gaName = ga => `${ga}th General Assembly`;
+const vkey = f => ({'bills/summary':'bills', thinktanks:'tt'})[f] || f.replace(/^bills\/(\d+)\/w\/\w+$/,'slips-$1').replace(/^bills\/(\d+)\/e\/\w+$/,'earlier-$1').replace(/^bills\/(\d+)\/[ad]\/\w+$/,'slices-$1').replace(/^bills\/(\d+)\/day\/[\d-]+$/,'days-$1').replace(/^bills\/(\d+)\/(\w+)$/,'$2-$1');
+const get = f => { const e = EARLY[f]; if (e){ delete EARLY[f]; return e.catch(()=>getNow(f)); } return getNow(f); };
+const getNow = f => fetch('data/'+f+'.json?v='+(MAN?.v?.[vkey(f)] || '')).then(r=>{ if (!r.ok) throw new Error(f); return r.json(); });
+const ord = n => n + (n%100 > 10 && n%100 < 14 ? 'th' : ({1:'st', 2:'nd', 3:'rd'})[n%10] || 'th');
+const gaName = ga => `${ord(+ga)} General Assembly`;
 const gaYears = ga => ALL_SESSIONS.find(s=>s.ga===ga)?.years || '';
 const isUpcoming = ga => !!ALL_SESSIONS.find(s=>s.ga===ga && s.upcoming);
 async function load(){
-  MAN = await fetch('data/manifest.json?t='+Date.now()).then(r=>{ if (!r.ok) throw new Error('manifest'); return r.json(); });
+  MAN = await EARLY.manifest.catch(()=>null) || await fetch('data/manifest.json?t='+Date.now()).then(r=>{ if (!r.ok) throw new Error('manifest'); return r.json(); });
   /* SESSIONS: sessions with bills. ALL_SESSIONS also has placeholders for sessions that haven't started (shown only in the Bills session menu). */
   ALL_SESSIONS = MAN.sessions.slice().sort((a,b)=>a.ga-b.ga); SESSIONS = ALL_SESSIONS.filter(s=>!s.upcoming); LATEST = SESSIONS[SESSIONS.length-1]?.ga;
-  const [cb,b,s,t,pp,op,gv,hm,lg,gp] = await Promise.all(['codebook','bills/summary','sots','thinktanks','people', MAN.v?.orgs ? 'orgs' : null, MAN.v?.governors ? 'governors' : null, MAN.v?.home ? 'home' : null, MAN.v?.legislators ? 'legislators' : null, MAN.v?.govphotos ? 'govphotos' : null].map(f=>f ? get(f).catch(()=>null) : null));
+  const [cb,b,s,t,pp,op,gv,hm,lg,gp] = await Promise.all(['codebook','bills/summary', MAN.v?.words ? 'sots_light' : 'sots', MAN.v?.words ? 'tt_light' : 'thinktanks','people', MAN.v?.orgs ? 'orgs' : null, MAN.v?.governors ? 'governors' : null, MAN.v?.home ? 'home' : null, MAN.v?.legislators ? 'legislators' : null, MAN.v?.govphotos ? 'govphotos' : null].map(f=>f ? get(f).catch(()=>null) : null));
   HOME = hm; ORGPROF = op || {}; GOV = Object.fromEntries((gv||[]).map(g=>[g.year, g])); GOVPH = gp || {};
   CB = cb; RAW = {bills:b, sots:s, tt:t};
   const obj = d => d.rows.map(r => Object.fromEntries(d.cols.map((c,i)=>[c,r[i]])));
   const start = Object.fromEntries(SESSIONS.map(s=>[s.ga, parseInt(s.years) || null]));
   obj(b).forEach((x,i)=>{ x.synopsis=''; x.short0 = x.short; x.short = billTitle(x.short) || 'No short title yet'; x.last_action = noDots(x.last_action); R.push({ds:'bills', id:i, key:x.key, year:Math.max(start[x.ga]||0, +(x.intro||'0').slice(0,4)), date:x.intro||'', sub:x.sub, title:x.bill+' · '+x.short, text:'', x, sp:[]}); });
-  for (const x of obj(s)) R.push({ds:'sots', id:x.id, year:x.year, date:null, sub:x.sub, title:x.governor+', '+x.year, text:x.text, x});
-  for (const x of obj(t)) R.push({ds:'tt', id:x.id, year:x.year, date:x.date, sub:x.sub, title:x.title, text:x.abstract, x});
+  for (const x of obj(s)) R.push({ds:'sots', id:x.id, year:x.year, date:null, sub:x.sub, title:x.governor+', '+x.year, text:x.text ||= '', x});
+  for (const x of obj(t)) R.push({ds:'tt', id:x.id, year:x.year, date:x.date, sub:x.sub, title:x.title, text:x.abstract ||= '', x});
+  LOADED.words = !MAN.v?.words;
+  YMAX = Math.max(...R.map(r=>r.year||0)); SR.y1 = Math.min(SR.y1, YMAX); TT.y1 = Math.min(TT.y1, YMAX);
   for (const r of R) BYDS[r.ds].push(r);
   const sp = BYDS.sots.slice().sort((a,b)=>a.id-b.id);
   sp.forEach((r,i)=>{ const p=sp[i-1], n=sp[i+1]; r.prev = p && p.year===r.year ? p : null; r.next = n && n.year===r.year ? n : null; });
@@ -981,7 +1013,17 @@ async function load(){
 }
 function setHay(r){ r.hay = (r.title+' '+r.text+' '+(r.ds==='bills' ? r.sp.map(([i])=>SPON[i].name).join(' ')+' '+r.x.bill.replace(' ','')+' '+(r.x.short0||'') : r.ds==='tt' ? r.x.org : r.x.governor)).toLowerCase(); }
 /* fetch whatever per-session files a view needs; resolves at once if they are already here */
-async function need({details=[], links=[], text=[]}){
+let WORDS = null;
+/* the sentences of the speeches and the abstracts of the reports: most of their size, so they come after the first page is up,
+   or before a page that shows or searches them */
+const loadWords = () => WORDS ||= get('words').then(w=>{
+  for (const r of BYDS.sots){ r.text = r.x.text = w.sots[r.id] || ''; setHay(r); }
+  for (const r of BYDS.tt){ r.text = r.x.abstract = w.tt[r.id] || ''; setHay(r); }
+  LOADED.words = true;
+  $$('[data-wq]').forEach(e=>{ const r = BYDS.sots.find(r=>r.id===+e.dataset.wq); if (r) e.textContent = quoted(r); });
+}).catch(e=>{ WORDS = null; throw e; });
+async function need({details=[], links=[], text=[], words=false}){
+  if (words && !LOADED.words) return Promise.all([loadWords(), need({details, links, text})]);
   const live = new Set(SESSIONS.map(s=>s.ga));
   const d = details.filter(g=>live.has(g) && !LOADED.details.has(g)), l = links.filter(g=>live.has(g) && !LOADED.links.has(g));
   // single bills' synopses: the slice each is in, unless that session's full synopsis file is already here
@@ -1008,6 +1050,16 @@ function bindTip(el, html){ el.addEventListener('pointermove', e=>showTip(e, htm
 document.addEventListener('keydown', e=>{ if (e.key === 'Escape' && !tip.hidden) hideTip(); });
 
 /* ---------- charts ---------- */
+/* the numbers behind a chart as a table, folded away under it: for screen readers, keyboards and touch, which can't hover,
+   and for anyone who can't tell the colors apart. rows are made only when it is opened. */
+function chartTable(el, name, head, rows){
+  const d = document.createElement('details'); d.className = 'ctab';
+  d.innerHTML = `<summary>Show the numbers<span class="vh"> in the chart: ${esc(name)}</span></summary>`;
+  d.addEventListener('toggle', ()=>{ if (!d.open || d.children.length > 1) return;
+    d.insertAdjacentHTML('beforeend', `<div class="ctab-s" tabindex="0" role="region" aria-label="${esc(name)}"><table><thead><tr>${head.map(h=>`<th scope="col">${esc(h)}</th>`).join('')}</tr></thead>
+      <tbody>${rows().map(r=>`<tr>${r.map((c,i)=>i ? `<td>${esc(c)}</td>` : `<th scope="row">${esc(c)}</th>`).join('')}</tr>`).join('')}</tbody></table></div>`); });
+  el.appendChild(d);
+}
 const cw = el => Math.max(280, Math.round(el.clientWidth || 600));
 function niceMax(v){ if (v<=0) return 1; const p=Math.pow(10,Math.floor(Math.log10(v))); for (const m of [1,2,2.5,5,10]) if (m*p>=v) return m*p; return 10*p; }
 const ticks = (mx,n=4) => Array.from({length:n+1},(_,i)=>mx*i/n);
@@ -1028,6 +1080,7 @@ function columns(el, labels, series, {height=190, tipTitle=l=>l, every}={}){
     s+=`<rect class="hit" data-i="${i}" x="${m.l+i*bw}" y="${m.t}" width="${bw}" height="${ih}" fill="transparent"/>`; });
   s += `<line class="base" x1="${m.l}" x2="${W-m.r}" y1="${m.t+ih}" y2="${m.t+ih}"/></svg>`;
   el.innerHTML = s; el.classList.add('chart');
+  chartTable(el, series.map(x=>x.label).join(' and '), ['', ...series.map(x=>x.label)], ()=>labels.map((l,i)=>[tipTitle(l), ...series.map(x=>fmt(x.values[i]||0))]));
   $$('.hit', el).forEach(h=>{ const i=+h.dataset.i; bindTip(h, ()=>`<div class="t">${esc(tipTitle(labels[i]))}</div>` + series.map(sr=>tipRow(sr.cls, sr.label, fmt(sr.values[i]||0))).join('')); });
 }
 /* horizontal bars: items [{label, code, value, color, tip, onclick, on, segs}]
@@ -1087,7 +1140,7 @@ function lines(el, xs, series, {height=220, bands=true}={}){
   const W=cw(el), H=height, m={l:42,r:14,t:10,b:24}, iw=W-m.l-m.r, ih=H-m.t-m.b;
   const mx = niceMax(Math.max(0.01,...series.flatMap(s=>s.pts.map(p=>p[1])))); const x0=xs[0], x1=xs[xs.length-1];
   const X=x=>m.l+iw*(x-x0)/Math.max(1,x1-x0), Y=v=>m.t+ih-ih*v/mx;
-  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`Line chart of ${series.map(x=>x.label).join(', ')}, ${xs[0]} to ${xs[xs.length-1]}`)}">`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`Line chart, ${xs[0]} to ${xs[xs.length-1]}. ` + series.filter(x=>x.pts.length).map(x=>{ const p = x.pts.reduce((a,b)=>b[1]>a[1]?b:a), l = x.pts[x.pts.length-1]; return `${x.label}: highest ${pct(p[1])} in ${p[0]}, latest ${pct(l[1])} in ${l[0]}`; }).join('; '))}">`;
   let bandLabels = '';
   if (bands) govBands(x0, x1).forEach((b,i)=>{ const half = (X(x0+1)-X(x0))/2, a = Math.max(m.l, X(b.from)-half), z = Math.min(W-m.r, X(b.to)+half);
     s += `<rect x="${a}" y="${m.t}" width="${Math.max(0,z-a)}" height="${ih}" style="fill:${i%2?'transparent':'var(--sunk)'}"/>`;
@@ -1099,6 +1152,7 @@ function lines(el, xs, series, {height=220, bands=true}={}){
   s += bandLabels;
   s += `<line class="base" x1="${m.l}" x2="${W-m.r}" y1="${m.t+ih}" y2="${m.t+ih}"/><line class="xh" y1="${m.t}" y2="${m.t+ih}" style="stroke:var(--line-2)" visibility="hidden"/><rect class="hit" x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent"/></svg>`;
   el.innerHTML = s; el.classList.add('chart');
+  chartTable(el, 'share by year', ['Year', ...series.map(x=>x.label)], ()=>xs.map(x=>[x, ...series.map(sr=>{ const p = sr.pts.find(p=>p[0]===x); return p ? `${pct(p[1])} (${fmt(p[2])} of ${fmt(p[3])})` : '—'; })]));
   const svg=$('svg',el), xh=$('.xh',el), hit=$('.hit',el);
   hit.addEventListener('pointermove', e=>{ const b=svg.getBoundingClientRect(); const xv=Math.min(x1,Math.max(x0,Math.round(x0+((e.clientX-b.left)*W/b.width-m.l)/iw*(x1-x0))));
     xh.setAttribute('x1',X(xv)); xh.setAttribute('x2',X(xv)); xh.setAttribute('visibility','visible');
@@ -1113,7 +1167,7 @@ function stackShares(el, years, keys, {share, n, total, color, label, focus=null
   const bw = iw/years.length, gap = Math.min(5, bw*.22), every = Math.ceil(years.length/Math.max(3, Math.floor(W/44)));
   const order = focus!=null && keys.includes(focus) ? [focus, ...keys.filter(k=>k!==focus)] : keys;
   const X = i => m.l+i*bw;
-  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Share of attention by topic and year">`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`Stacked columns: share of attention by topic, ${years[0]} to ${years[years.length-1]}. Largest topic each year: ` + years.map(y=>{ const k = keys.filter(k=>k!=='other').reduce((a,b)=>share(b,y)>share(a,y)?b:a); return `${y}, ${label(k)} ${pct(share(k,y),0)}`; }).join('; '))}">`;
   govBands(years[0], years[years.length-1]).forEach((b,i)=>{ const a = X(years.indexOf(b.from)), z = X(years.indexOf(b.to)+1);
     s += `<line x1="${a+gap/2}" x2="${z-gap/2}" y1="${m.t-8}" y2="${m.t-8}" style="stroke:var(--line-2)" stroke-width="1.5"/>`;
     const lab = `${b.governor.split(' ').slice(-1)[0]} (${partyAbbr(b.party)})`; if (z-a > lab.length*6) s += `<text x="${(a+z)/2}" y="${m.t-12}" text-anchor="middle" style="font-size:10px">${esc(lab)}</text>`; });
@@ -1124,6 +1178,7 @@ function stackShares(el, years, keys, {share, n, total, color, label, focus=null
     if (i%every===0 || i===years.length-1 && (years.length-1)%every >= every*.6) s += `<text x="${x+w/2}" y="${H-6}" text-anchor="middle">${y}</text>`; });
   s += `<line class="base" x1="${m.l}" x2="${W-m.r}" y1="${m.t+ih}" y2="${m.t+ih}"/></svg>`;
   el.innerHTML = s; el.classList.add('chart');
+  chartTable(el, 'share of attention by topic', ['Topic', ...years], ()=>keys.map(k=>[label(k), ...years.map(y=>pct(share(k,y)))]));
   $$('.stk-s', el).forEach(r=>{ const k = r.dataset.k === 'other' ? 'other' : +r.dataset.k, y = +r.dataset.y;
     bindTip(r, ()=>`<div class="t">${y}${GOV[y]?` <span class="muted" style="font-weight:400">· Gov. ${esc(govLabel(null, y))}</span>`:''}</div>`+
       `<div class="seg-t"><i class="dot" style="background:${color(k)};border-radius:2px"></i> ${esc(label(k))}</div>`+
@@ -1161,11 +1216,12 @@ const MIXHEAD = ['dataset','id','year','date','title','text','subtopic','subtopi
 const mixRow = r => [DS[r.ds].short, r.ds==='bills'?r.key:r.id, r.year, r.date, r.title, r.text, ...labels(r), r.x.governor||'', r.x.org||'', r.x.bill||'', r.x.flags?[...r.x.flags].map(f=>FLAGS[f]).join('; '):'', r.ds==='bills'?ilga(r.x):r.x.url||''];
 function csvFor(rows){
   const gas = [...new Set(rows.filter(r=>r.ds==='bills').map(r=>r.x.ga))].filter(g=>!LOADED.details.has(g));
-  if (gas.length) return withLoading(need({details:gas})).then(()=>csvFor(rows));   // save() waits for it
+  const words = !LOADED.words && rows.some(r=>r.ds!=='bills');
+  if (gas.length || words) return need({details:gas, words}).then(()=>csvFor(rows));   // save() waits for it
   const kinds = new Set(rows.map(r=>r.ds)); if (kinds.size===1){ const k=[...kinds][0]; return toCSV(HEAD[k], rows.map(ROW[k])); } return toCSV(MIXHEAD, rows.map(mixRow)); }
 let DL;
 async function save(filename, data){
-  data = await data;
+  if (data?.then){ toast('Preparing the download…'); try { data = await data; } catch (e){ toast('Could not load the data for this download. Try again.'); return; } }
   try { if (DL===undefined) DL = window.claude?.use ? await window.claude.use('downloads') : null; } catch { DL = null; }
   if (DL){ try { await DL.save({filename, data:new Blob([data],{type:'text/csv'})}); toast('Saved '+filename); } catch(e){ if (e?.code!=='declined') toast('Download unavailable here ('+(e?.code||'error')+')'); } return; }
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([data],{type:'text/csv;charset=utf-8'})); a.download=filename; document.body.append(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000);
@@ -1223,7 +1279,7 @@ function renderHome(){
   <section class="home-two">
     <div><h2>About the data</h2><p class="prose">${fillCounts(H.methods || '')}</p><p class="cb-line">${cbLink('cb-link')}<span class="muted">Every subtopic code, its label and what it covers.</span></p></div>
     <div><h2>Project team</h2><p class="ct-line"><a href="#contact">Contact us</a> · <a href="mailto:${esc(H.contact?.email || 'ejfagan@uic.edu')}">${esc(H.contact?.email || 'ejfagan@uic.edu')}</a></p><div class="people">${(H.people||[]).map(p=>`<div class="person">
-      ${p.photo ? `<img class="avatar" src="data/${esc(p.photo)}" alt="">` : `<span class="avatar mono" aria-hidden="true">${esc(initials(p.name||''))}</span>`}
+      ${p.photo ? `<img class="avatar" src="data/${esc(p.photo)}" alt="" width="56" height="56" loading="lazy">` : `<span class="avatar mono" aria-hidden="true">${esc(initials(p.name||''))}</span>`}
       <div style="min-width:0"><div class="pname">${p.url?`<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.name)}</a>`:esc(p.name)}</div>
       <div class="ptitle">${esc(p.title||p.role||'')}</div>${p.bio?`<p class="pbio">${esc(p.bio).replace(/\*([^*]+)\*/g,'<em>$1</em>')}</p>`:''}</div></div>`).join('')}</div></div>
   </section>
@@ -1511,8 +1567,10 @@ const govBySlug = sl => governors().find(g=>g.slug===sl);
 const govOfName = name => governors().find(g=>g.name===name);
 const govHref = name => { const g = govOfName(name); return g ? `#governor-${g.slug}` : '#speeches'; };
 const govYears = g => g.years.length > 1 ? `${g.years[0]}–${g.years[g.years.length-1]}` : String(g.years[0]);
+const sotsYears = () => { const y = byDs('sots').map(r=>r.year); return range(Math.min(...y), Math.max(...y)); };
+const yearSpan = ds => { const y = byDs(ds).map(r=>r.year).filter(Boolean); return `${Math.min(...y)}–${Math.max(...y)}`; };
 function speechData(){
-  const all = byDs('sots'); const years = range(2005,2025); const pol = all.filter(isPol);
+  const all = byDs('sots'); const years = sotsYears(); const pol = all.filter(isPol);
   const tot = count(pol, r=>r.year); const cell = new Map(); for (const r of pol){ const k=r.major+':'+r.year; cell.set(k,(cell.get(k)||0)+1); }
   const share = (m,y)=> (cell.get(m+':'+y)||0)/(tot.get(y)||1);
   const govOf = y => all.find(r=>r.year===y)?.x.governor || '';
@@ -1536,11 +1594,11 @@ function renderSpeeches(){
   const spans = []; years.forEach(y=>{ const g=govOf(y); const l=spans[spans.length-1]; if (l && l.g===g) l.n++; else spans.push({g, n:1}); });
   const topM = [...count(pol,r=>r.major)].sort((a,b)=>b[1]-a[1])[0];
   $('#view').innerHTML = `
-  <div class="phead"><div><div class="eyebrow">Dataset · 2005–2025</div><h1>State of the State speeches</h1>
-    <p>Twenty-one annual addresses by four governors, split into quasi-sentences. Each sentence carries one Policy Agendas subtopic. Open any address to read it in full with its topics marked.</p></div>
+  <div class="phead"><div><div class="eyebrow">Dataset · ${yearSpan('sots')}</div><h1>State of the State speeches</h1>
+    <p>${fmt(new Set(all.map(r=>r.year)).size)} annual addresses by ${(n=>['no','one','two','three','four','five','six','seven','eight','nine'][n]||n)(new Set(all.map(r=>r.x.governor)).size)} governors, split into quasi-sentences. Each sentence carries one Policy Agendas subtopic. Open any address to read it in full with its topics marked.</p></div>
     <button class="btn primary dl" id="s-all">Download all ${fmt(all.length)} sentences (CSV)</button></div>
   <div class="kpis">
-    <div class="kpi"><span class="l">Addresses</span><span class="v">${years.length}</span><span class="s">2005 to 2025</span></div>
+    <div class="kpi"><span class="l">Addresses</span><span class="v">${years.length}</span><span class="s">${yearSpan('sots').replace('–',' to ')}</span></div>
     <div class="kpi"><span class="l">Governors</span><span class="v">${new Set(all.map(r=>r.x.governor)).size}</span><span class="s">${(()=>{ const c = count([...new Set(all.map(r=>r.x.governor))].map(g=>GOV[all.find(r=>r.x.governor===g).year]?.party).filter(Boolean), p=>p); return [...c].map(([p,n])=>pl(n, p==='Democratic'?'Democrat':p==='Republican'?'Republican':p)).join(', ') || 'Blagojevich, Quinn, Rauner, Pritzker'; })()}</span></div>
     <div class="kpi"><span class="l">Coded sentences</span><span class="v">${fmt(all.length)}</span><span class="s">${fmt(pol.length)} with policy content</span></div>
     <div class="kpi"><span class="l">Most-mentioned topic</span><span class="v" style="font-size:19px;padding-block:4px">${esc(CB.majors[topM[0]])}</span><span class="s">${pct(topM[1]/pol.length)} of policy sentences</span></div>
@@ -1564,11 +1622,11 @@ function renderSpeeches(){
   drawSpeechStack({years, pol, tot, cell, share});
   $('#s-stk').addEventListener('change', e=>{ SP.allTopics = e.target.value==='all'; drawSpeechStack({years, pol, tot, cell, share}); });
   $('#s-major').addEventListener('change', e=>{ SP.major=e.target.value==='all'?'all':+e.target.value; renderSpeeches(); });
-  $('#s-all').addEventListener('click', ()=>save('ipap-state-of-the-state-2005-2025.csv', csvFor(all)));
+  $('#s-all').addEventListener('click', ()=>save(`ipap-state-of-the-state-${yearSpan('sots').replace('–','-')}.csv`, csvFor(all)));
 }
 
 /* =================== THINK TANKS =================== */
-const TT = { q:'', org:'', major:null, y0:1991, y1:2026, page:0 };
+const TT = { q:'', org:'', major:null, y0:1991, y1:YMAX, page:0 };
 function ttFilter(skipOrg){ const t=compileQuery(TT.q); return byDs('tt').filter(r=>(skipOrg || !TT.org || r.x.org===TT.org) && (TT.major==null || r.major===TT.major) && (r.year==null || (r.year>=TT.y0 && r.year<=TT.y1)) && (!t.n || t.test(r.hay))); }
 const TTTABS = [['thinktanks','Overview'],['thinktanks-reports','Reports']];
 const ttTabs = cur => `<nav class="vtabs" aria-label="Think tank views">${TTTABS.map(([k,l])=>`<a href="#${k}" class="vtab" aria-current="${k===cur?'page':'false'}">${l}</a>`).join('')}</nav>`;
@@ -1578,7 +1636,7 @@ function renderThinkTanks(){
   const oc = new Map(); for (const r of all){ const k=r.x.org+'|'+r.major; oc.set(k,(oc.get(k)||0)+1); }
   const osh = (o,m)=> (oc.get(o+'|'+m)||0)/orgs.find(d=>d[0]===o)[1]; const mx = Math.max(...orgs.flatMap(([o])=>tops.map(m=>osh(o,m))));
   $('#view').innerHTML = `
-  <div class="phead"><div><div class="eyebrow">Dataset · 2006–2026</div><h1>Think tank reports</h1>
+  <div class="phead"><div><div class="eyebrow">Dataset · 2006–${Math.max(...byDs('tt').map(r=>r.year||0))}</div><h1>Think tank reports</h1>
     <p>Policy reports from eight Illinois think tanks and university institutes, coded from each report's title and abstract.</p></div>
     <button class="btn primary dl" id="t-all">Download all ${fmt(all.length)} reports (CSV)</button></div>
   ${ttTabs('thinktanks')}
@@ -1603,7 +1661,7 @@ function renderThinkTanks(){
     td.addEventListener('click', e=>{ if (e.target.closest('a')) return; td.querySelector('a')?.click(); }); });
   $('#t-all').addEventListener('click', ()=>save('ipap-think-tank-reports.csv', csvFor(all)));
   // the charts show every report; the Reports tab filters
-  const yrs = range(2006,2026), yc = count(all, r=>r.year);
+  const yrs = range(2006, Math.max(...all.map(r=>r.year||0))), yc = count(all, r=>r.year);
   $('#t-yl').textContent = 'All reports';
   columns($('#t-yr'), yrs.map(String), [{label:'Reports', cls:'ds-tt', color:'--s-tt', values:yrs.map(y=>yc.get(y)||0)}], {height:180});
   hbars($('#t-org'), orgs.map(([o,v])=>({label:o, value:v, color:'--s-tt', onclick:()=>nav('org-'+orgOf(o).slug)})), {labelW:270, rowH:23});
@@ -1612,14 +1670,14 @@ function renderThinkTanks(){
 function renderTtReports(){
   const orgs = [...count(byDs('tt'),r=>r.x.org)].sort((a,b)=>b[1]-a[1]);
   $('#view').innerHTML = `
-  <div class="phead"><div><div class="eyebrow">Dataset · 2006–2026</div><h1>Search think tank reports</h1>
+  <div class="phead"><div><div class="eyebrow">Dataset · 2006–${Math.max(...byDs('tt').map(r=>r.year||0))}</div><h1>Search think tank reports</h1>
     <p>Search report titles and abstracts, or narrow the list by organization, topic and year. Newest first.</p></div></div>
   ${ttTabs('thinktanks-reports')}
   <div class="fbar" style="margin-top:4px">
     <input type="search" id="t-q" placeholder="Search titles and abstracts" value="${esc(TT.q)}" aria-label="Search reports">
     <select id="t-o" aria-label="Organization"><option value="">All organizations</option>${orgs.map(([o])=>`<option ${TT.org===o?'selected':''}>${esc(o)}</option>`).join('')}</select>
     <select id="t-m" aria-label="Topic">${majorOptions(TT.major)}</select>
-    <span class="ink2" style="font-size:13.5px">Years</span><input type="number" id="t-y0" value="${TT.y0}" min="1991" max="2026" style="width:82px" aria-label="From year"><input type="number" id="t-y1" value="${TT.y1}" min="1991" max="2026" style="width:82px" aria-label="To year">
+    <span class="ink2" style="font-size:13.5px">Years</span><input type="number" id="t-y0" value="${TT.y0}" min="1991" max="${YMAX}" style="width:82px" aria-label="From year"><input type="number" id="t-y1" value="${TT.y1}" min="1991" max="${YMAX}" style="width:82px" aria-label="To year">
   </div>
   <div class="fbar"><div class="count" style="margin-left:0"><span id="t-n"></span><button class="btn primary dl" id="t-dl">Download these reports</button></div></div>
   <div class="results" id="t-res"></div><div class="pager" id="t-pg"></div>`;
@@ -1627,7 +1685,7 @@ function renderTtReports(){
   let deb; $('#t-q').addEventListener('input', e=>{ clearTimeout(deb); deb=setTimeout(()=>{ TT.q=e.target.value; upd(); },160); });
   $('#t-o').addEventListener('change', e=>{ TT.org=e.target.value; upd(); });
   $('#t-m').addEventListener('change', e=>{ TT.major=e.target.value===''?null:+e.target.value; upd(); });
-  const yr=()=>{ const a=yrClamp($('#t-y0').value, 1991), b=yrClamp($('#t-y1').value, 2026); TT.y0=Math.min(a,b); TT.y1=Math.max(a,b); $('#t-y0').value=TT.y0; $('#t-y1').value=TT.y1; upd(); };
+  const yr=()=>{ const a=yrClamp($('#t-y0').value, 1991), b=yrClamp($('#t-y1').value, YMAX); TT.y0=Math.min(a,b); TT.y1=Math.max(a,b); $('#t-y0').value=TT.y0; $('#t-y1').value=TT.y1; upd(); };
   $('#t-y0').addEventListener('change', yr); $('#t-y1').addEventListener('change', yr);
   $('#t-dl').addEventListener('click', ()=>{ const rows=ttFilter(); save(`ipap-think-tank-reports-${rows.length}-filtered.csv`, csvFor(rows)); });
   ttUpdate();
@@ -1705,7 +1763,7 @@ function renderTopics(){
   $('#tp-up')?.addEventListener('click', ()=>{ TP.sub=null; TP.page=0; renderTopics(); });
   $('#tp-pm').addEventListener('change', e=>{ TP.major=+e.target.value; TP.sub=null; TP.page=0; renderTopics(); });
   $('#tp-ps').addEventListener('change', e=>{ TP.sub=e.target.value===''?null:+e.target.value; TP.page=0; renderTopics(); });
-  const xs = range(2005,2026);
+  const xs = range(2005, YMAX);
   lines($('#tp-ln'), xs, DSK.map(k=>{ const tot=count(base[k],r=>r.year), hit=count(inF[k],r=>r.year);
     return {label:DS[k].short, cls:DS[k].cls, color:'--s-'+k, pts:xs.filter(y=>(tot.get(y)||0)>=(k==='tt'?8:20)).map(y=>[y,(hit.get(y)||0)/tot.get(y),hit.get(y)||0,tot.get(y)])}; }));
   $$('.subtab tbody tr').forEach(tr=>tr.addEventListener('click', ()=>{ pickSub(+tr.dataset.s); scrollTo({top:0}); }));
@@ -1719,8 +1777,8 @@ function renderTopics(){
 /* the committees that took up the most bills on the topic: every session's committee assignments (read from the bill
    histories the first time), a committee counted once per chamber and name across sessions, linked to its latest session */
 function topCommittees(bills){
-  const gas = SESSIONS.map(x=>x.ga), want = new Set(bills), me = CUR;
-  if (!gas.every(g=>CMDATA[g])){ Promise.all(gas.map(ensureCm)).then(()=>{ if (CUR===me && $('#tp-cm')) topCommittees(bills); }).catch(()=>{ const el = $('#tp-cm'); if (el) el.innerHTML = '<p class="muted" style="margin:0">Committee assignments could not be read.</p>'; }); return; }
+  const gas = SESSIONS.map(x=>x.ga), want = new Set(bills), el0 = $('#tp-cm');
+  if (!gas.every(g=>CMDATA[g])){ Promise.all(gas.map(ensureCm)).then(()=>{ if (el0 && $('#tp-cm')===el0) topCommittees(bills); }).catch(()=>{ const el = $('#tp-cm'); if (el) el.innerHTML = '<p class="muted" style="margin:0">Committee assignments could not be read.</p>'; }); return; }
   const by = new Map();
   for (const g of gas) for (const c of CMDATA[g]){ if (TOP_SKIP_CM.test(c.name)) continue; const bs = c.bills.filter(b=>want.has(b.r)); if (!bs.length) continue;
     const id = c.ch + '|' + c.name, o = by.get(id) || {c, n:0, ok:0, law:0}; if (+g >= +o.c.ga) o.c = c;
@@ -1761,20 +1819,21 @@ function topicList(inM){
   $('#tp-res').innerHTML = shown.map(r=>card(r,[])).join('') || '<p class="muted">No records.</p>';
   // bills on this page whose synopsis isn't here yet: fetch their slices, then redraw the cards if the page hasn't changed
   const miss = shown.filter(r=>r.ds==='bills' && !r.x.synopsis && !LOADED.details.has(r.x.ga) && !LOADED.slices.has(`${r.x.ga}/${billSlice(r)}`));
-  if (miss.length) need({text:miss}).then(()=>{ if (TP.page===page && document.contains($('#tp-res'))) $('#tp-res').innerHTML = shown.map(r=>card(r,[])).join(''); });
+  const words = !LOADED.words && shown.some(r=>r.ds!=='bills');
+  if (miss.length || words) need({text:miss, words}).then(()=>{ if (TP.page===page && document.contains($('#tp-res'))) $('#tp-res').innerHTML = shown.map(r=>card(r,[])).join(''); });
   pager($('#tp-pg'), TP.page, pages, p=>{ TP.page=p; topicList(inM); $('#tp-lt').scrollIntoView({block:'start'}); });
 }
 
 /* =================== SEARCH =================== */
-const yrClamp = (v, dflt) => Math.min(2026, Math.max(1991, Math.round(+v) || dflt));   // a year typed in a filter box, kept inside the data
-const SR = { q:'', ds:new Set(DSK), major:null, y0:1991, y1:2026, page:0, sort:'new', gas:'latest', applied:undefined };
+const yrClamp = (v, dflt) => Math.min(YMAX, Math.max(1991, Math.round(+v) || dflt));   // a year typed in a filter box, kept inside the data
+const SR = { q:'', ds:new Set(DSK), major:null, y0:1991, y1:YMAX, page:0, sort:'new', gas:'latest', applied:undefined };
 /* the search lives in the address, so a search can be linked to and Back returns to it:
    #search?q=minimum+wage&in=bills,tt&topic=5&from=2010&to=2020&ga=all&sort=old (only what differs from the defaults) */
 function srToken(){ const p = new URLSearchParams();
   if (SR.q.trim()) p.set('q', SR.q.trim());
   if (SR.ds.size < DSK.length) p.set('in', DSK.filter(k=>SR.ds.has(k)).join(','));
   if (SR.major != null) p.set('topic', SR.major);
-  if (SR.y0 !== 1991) p.set('from', SR.y0); if (SR.y1 !== 2026) p.set('to', SR.y1);
+  if (SR.y0 !== 1991) p.set('from', SR.y0); if (SR.y1 !== YMAX) p.set('to', SR.y1);
   if (SR.gas === 'all') p.set('ga', 'all'); if (SR.sort === 'old') p.set('sort', 'old');
   const q = p.toString(); return q ? 'search?' + q : 'search'; }
 function srApply(qs){ if (qs === SR.applied) return; SR.applied = CB ? qs : undefined;   /* read again once the data is in, to check the topic */ const p = new URLSearchParams(qs || '');
@@ -1829,7 +1888,7 @@ function renderSearch(){
     ${DSK.map(k=>`<label class="check ${DS[k].cls}"><input type="checkbox" data-ds="${k}" ${SR.ds.has(k)?'checked':''}><i class="dot"></i>${DS[k].name} <span class="muted num" id="sc-${k}"></span></label>`).join('')}
     ${SESSIONS.length>1?`<select id="sr-ga" aria-label="Bill sessions"><option value="latest">Bills: ${gaName(LATEST)} only</option><option value="all" ${SR.gas==='all'?'selected':''}>Bills: all ${SESSIONS.length} sessions (larger download)</option></select>`:''}
     <select id="sr-m" aria-label="Topic">${majorOptions(SR.major)}</select>
-    <span class="ink2" style="font-size:13.5px">Years</span><input type="number" id="sr-y0" value="${SR.y0}" min="1991" max="2026" style="width:82px" aria-label="From year"><input type="number" id="sr-y1" value="${SR.y1}" min="1991" max="2026" style="width:82px" aria-label="To year">
+    <span class="ink2" style="font-size:13.5px">Years</span><input type="number" id="sr-y0" value="${SR.y0}" min="1991" max="${YMAX}" style="width:82px" aria-label="From year"><input type="number" id="sr-y1" value="${SR.y1}" min="1991" max="${YMAX}" style="width:82px" aria-label="To year">
   </div>
   <div id="sr-body"></div>`;
   let deb; $('#q').addEventListener('input', e=>{ clearTimeout(deb); deb=setTimeout(()=>{ SR.q=e.target.value; SR.page=0; srUpdate(); },180); });
@@ -1837,7 +1896,7 @@ function renderSearch(){
   $$('[data-ds]').forEach(c=>c.addEventListener('change', e=>{ e.target.checked?SR.ds.add(e.target.dataset.ds):SR.ds.delete(e.target.dataset.ds); SR.page=0; srUpdate(); }));
   $('#sr-ga')?.addEventListener('change', async e=>{ SR.gas=e.target.value; SR.page=0; await withLoading(need(needsFor({view:'search'}))); srUpdate(); });
   $('#sr-m').addEventListener('change', e=>{ SR.major=e.target.value===''?null:+e.target.value; SR.page=0; srUpdate(); });
-  const yr=()=>{ const a=yrClamp($('#sr-y0').value, 1991), b=yrClamp($('#sr-y1').value, 2026); SR.y0=Math.min(a,b); SR.y1=Math.max(a,b); $('#sr-y0').value=SR.y0; $('#sr-y1').value=SR.y1; SR.page=0; srUpdate(); };
+  const yr=()=>{ const a=yrClamp($('#sr-y0').value, 1991), b=yrClamp($('#sr-y1').value, YMAX); SR.y0=Math.min(a,b); SR.y1=Math.max(a,b); $('#sr-y0').value=SR.y0; $('#sr-y1').value=SR.y1; SR.page=0; srUpdate(); };
   $('#sr-y0').addEventListener('change', yr); $('#sr-y1').addEventListener('change', yr);
   srUpdate();
 }
@@ -1848,7 +1907,7 @@ function srUpdate(){
   if (!terms.n){ DSK.forEach(k=>$('#sc-'+k).textContent=''); body.innerHTML = `<div class="panel" style="align-items:flex-start"><h2 class="hs">Start with a keyword</h2><p class="ink2" style="margin:0">Results show up here with a chart of how often the term appears in each source over time, the topics it is coded under, and a CSV download of every match.</p></div>`; return; }
   const rows = srFilter(); const c = count(rows, r=>r.ds);
   DSK.forEach(k=>$('#sc-'+k).textContent = `(${fmt(c.get(k)||0)})`);
-  body.innerHTML = `
+  body.innerHTML = `${SR.wait ? '<p class="loadbar" role="status">Still loading the full texts. These are the matches so far; more will appear in a moment.</p>' : ''}
   <div class="grid-wide">
     <div class="panel"><div class="chead"><h2 class="hs">How often each source mentions it</h2><div class="legend">${DSK.filter(k=>SR.ds.has(k)).map(k=>`<span class="${DS[k].cls}"><i class="dot"></i>${DS[k].short}</span>`).join('')}</div></div>
       <div class="muted" style="font-size:12px;margin-top:-6px">Share of each source's records per year that contain the search terms</div><div id="sr-ln"></div></div>
@@ -1856,9 +1915,9 @@ function srUpdate(){
   </div>
   <div class="fbar"><div class="count" style="margin-left:0"><span><b class="num" style="color:var(--ink)">${fmt(rows.length)}</b> matches</span>
     <select id="sr-sort" aria-label="Sort"><option value="new">Newest first</option><option value="old">Oldest first</option></select>
-    <button class="btn primary dl" id="sr-dl" ${rows.length?'':'disabled'}>Download ${fmt(rows.length)} matches (CSV)</button><button class="btn" id="sr-link">Copy link to this search</button></div></div>
+    <button class="btn primary dl" id="sr-dl" ${rows.length && !SR.wait?'':'disabled'}>Download ${fmt(rows.length)} matches (CSV)</button><button class="btn" id="sr-link">Copy link to this search</button></div></div>
   <div class="results" id="sr-res"></div><div class="pager" id="sr-pg"></div>`;
-  const xs = range(Math.max(2005,SR.y0), Math.min(2026,SR.y1));
+  const xs = range(Math.max(2005,SR.y0), Math.min(YMAX,SR.y1));
   if (xs.length > 1) lines($('#sr-ln'), xs, DSK.filter(k=>SR.ds.has(k)).map(k=>{ const all=byDs(k).filter(r=>(SR.major==null||r.major===SR.major) && (k!=='bills' || SR.gas==='all' || r.x.ga===LATEST)); const tot=count(all,r=>r.year), hit=count(rows.filter(r=>r.ds===k),r=>r.year);
     return {label:DS[k].short, cls:DS[k].cls, color:'--s-'+k, pts:xs.filter(y=>(tot.get(y)||0)>=(k==='tt'?8:20)).map(y=>[y,(hit.get(y)||0)/tot.get(y),hit.get(y)||0,tot.get(y)])}; }), {height:200});
   const tc = count(rows.filter(isPol), r=>r.major);
@@ -1872,7 +1931,7 @@ function srUpdate(){
   const dk = r => r.date || String(r.year||0);
   rows.sort((a,b)=> SR.sort==='new' ? dk(b).localeCompare(dk(a)) || a.id-b.id : dk(a).localeCompare(dk(b)) || a.id-b.id);
   const PS=20, pages=Math.ceil(rows.length/PS); SR.page=Math.min(SR.page,Math.max(0,pages-1));
-  $('#sr-res').innerHTML = rows.slice(SR.page*PS, SR.page*PS+PS).map(r=>card(r,terms)).join('') || '<p class="muted" style="padding:16px 0">No matches. Check spelling, remove a word, or widen the filters.</p>';
+  $('#sr-res').innerHTML = rows.slice(SR.page*PS, SR.page*PS+PS).map(r=>card(r,terms)).join('') || `<p class="muted" style="padding:16px 0">${SR.wait ? 'No matches so far.' : 'No matches. Check spelling, remove a word, or widen the filters.'}</p>`;
   pager($('#sr-pg'), SR.page, pages, p=>{ SR.page=p; srUpdate(); $('#sr-res').scrollIntoView({block:'start'}); });
 }
 
@@ -2129,7 +2188,7 @@ function renderFind(){
    years and the five before, and a table of the bills of each General Assembly (a column per session as each one is coded). */
 const TR = { sort:'topic', same:false };   // each chart on its own scale unless asked: one topic at 59% flattens the rest
 function trendData(){
-  const xs = range(2005, 2026), out = {};
+  const xs = range(2005, YMAX), out = {};
   const base = Object.fromEntries(DSK.map(k=>[k, byDs(k).filter(isPol)]));
   for (const k of DSK){ const tot = count(base[k], r=>r.year), hit = new Map(); for (const r of base[k]){ const key = r.major + ':' + r.year; hit.set(key, (hit.get(key)||0) + 1); }
     const ys = xs.filter(y=>(tot.get(y)||0) >= (k==='tt' ? 8 : 20));   // years with enough records to give a share
@@ -2196,7 +2255,7 @@ const qTopic = (mv, sv) => { let major = qMajor(mv), sub = qNum(sv);
   if (sub == null || !CB.subs[sub]) return {major, sub:null};
   const sm = Math.floor(sub / 100); if (major == null && MAJORS().includes(sm)) major = sm;
   return {major, sub: sm === major ? sub : null}; };
-const qYears = (a, b) => { const y0 = yrClamp(a, 1991), y1 = yrClamp(b, 2026); return [Math.min(y0, y1), Math.max(y0, y1)]; };
+const qYears = (a, b) => { const y0 = yrClamp(a, 1991), y1 = yrClamp(b, YMAX); return [Math.min(y0, y1), Math.max(y0, y1)]; };
 const billsSync = {
   to(){ const p = new URLSearchParams(); if (BL.ga && BL.ga !== LATEST) p.set('ga', BL.ga); if (BL.q.trim()) p.set('q', BL.q.trim()); if (BL.type) p.set('type', BL.type);
     if (BL.major != null) p.set('topic', BL.major); if (BL.sub != null) p.set('sub', BL.sub); if (BL.status) p.set('status', BL.status); if (BL.cmte && ROUTE.view === 'bills-committee') p.set('cmte', BL.cmte); return p; },
@@ -2211,7 +2270,7 @@ const SYNC = {
       Object.assign(ACT, { q: p.get('q') || '', type: ['HB','SB'].includes(p.get('type')) ? p.get('type') : '', major: qMajor(p.get('topic')), kind: ACT_KINDS.some(([k])=>k===p.get('kind')) ? p.get('kind') : '', routine: p.get('routine') === '1', shown: 120 }); } },
   'thinktanks-reports': {
     to(){ const p = new URLSearchParams(); if (TT.q.trim()) p.set('q', TT.q.trim()); if (TT.org) p.set('org', TT.org); if (TT.major != null) p.set('topic', TT.major);
-      if (TT.y0 !== 1991) p.set('from', TT.y0); if (TT.y1 !== 2026) p.set('to', TT.y1); return p; },
+      if (TT.y0 !== 1991) p.set('from', TT.y0); if (TT.y1 !== YMAX) p.set('to', TT.y1); return p; },
     from(p){ const og = p.get('org') || ''; Object.assign(TT, { q: p.get('q') || '', org: orgs().some(o=>o.name===og) ? og : '', major: qMajor(p.get('topic')), ...(([y0, y1]) => ({y0, y1}))(qYears(p.get('from'), p.get('to'))), page: 0 }); } },
   topics: {
     to(){ const p = new URLSearchParams(); p.set('m', TP.major); if (TP.sub != null) p.set('s', TP.sub); if (TP.ds !== 'all') p.set('src', TP.ds); return p; },
@@ -2349,7 +2408,7 @@ const HEADS = {
       chips:'', actions: p.ilga ? `<a class="btn" href="${esc(p.ilga)}" target="_blank" rel="noopener">Member page on ilga.gov ↗</a>` : '' }),
   governor: (g) => ({ crumb:['speeches','Speeches'], logo: govPhoto(g.name),
       eyebrow:[`Governor of Illinois`, g.party && esc(g.party), `State of the State addresses ${govYears(g)}`].filter(Boolean).join(' · '), title:esc(g.name), sub:'', chips:'', actions:'' }),
-  speech: (s) => { const yrs = range(2005,2025);
+  speech: (s) => { const yrs = sotsYears();
     return { crumb:['speeches','Speeches'], logo: govPhoto(s.gov), eyebrow:`State of the State address${GOV[s.year]?.party ? ' · ' + esc(GOV[s.year].party) + ' governor' : ''}`, title:`${s.year} · <a class="h1-link" href="${govHref(s.gov)}">${esc(s.gov)}</a>`, sub:'',
       chips:'', actions:`${s.year>yrs[0]?`<a class="btn" href="#speech-${s.year-1}">← ${s.year-1}</a>`:''}${s.year<yrs[yrs.length-1]?`<a class="btn" href="#speech-${s.year+1}">${s.year+1} →</a>`:''}` }; }
 };
@@ -2382,11 +2441,12 @@ function copyLink(token){
   try { navigator.clipboard.writeText(url).then(done, fail); } catch { fail(); }
 }
 const factList = rows => `<dl class="facts">${rows.filter(Boolean).map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
+const quoted = r => r.text ? `“${r.text.length>170?r.text.slice(0,170).replace(/\s\S*$/,'')+'…':r.text}”` : '…';   // filled in when the sentences arrive
 function relItem(r){
   const x=r.x;
   if (r.ds==='bills') return `<a class="rel-i" href="${href(r)}"><span class="mono">${esc(x.bill)}</span> ${esc(x.short)}<span class="muted">${fd(x.intro)}${x.flags.includes('L')?' · became law / adopted':''}</span></a>`;
   if (r.ds==='tt') return `<a class="rel-i" href="${href(r)}">${esc(r.title)}<span class="muted">${esc(x.org)} · ${r.x.date||r.year||'Undated'}</span></a>`;
-  return `<a class="rel-i" href="${href(r)}"><span class="q">“${esc(r.text.length>170?r.text.slice(0,170).replace(/\s\S*$/,'')+'…':r.text)}”</span><span class="muted">${esc(x.governor)}, ${r.year}</span></a>`;
+  return `<a class="rel-i" href="${href(r)}"><span class="q"${LOADED.words?'':` data-wq="${r.id}"`}>${esc(quoted(r))}</span><span class="muted">${esc(x.governor)}, ${r.year}</span></a>`;
 }
 function relGroup(title, ds, rows, onAll){
   const id = 'rg'+Math.random().toString(36).slice(2,8);
@@ -2439,6 +2499,51 @@ async function progDates(r){
   if ((r.x.stage||1) === 4 && !r.x.veto && sent){ last.classList.add('wait'); $('.pd', last).textContent = `Sent to the governor ${fd(sent)}`; }
 }
 
+/* bills of other General Assemblies whose summary says nearly the same thing (pipeline/earlier.py): one block per assembly.
+   Rows are [ga, bill, near, short title, sponsor, stage, public act]; assemblies on the site link to their own bill pages. */
+let BYK; const BYKEY = () => BYK ||= new Map(BYDS.bills.map(r=>[r.key, r]));
+function earlierSection(r, el){
+  const box = el.closest('section'); box.hidden = true;
+  const END = ['', 'Did not get out of committee', 'Approved in committee, did not pass', 'Passed one chamber', 'Passed both chambers, not enacted'];
+  get(`bills/${r.x.ga}/e/${billSlice(r)}`).then(D=>{ const d = D[r.key]; if (!d || !el.isConnected) return;
+    const first = ga => 2003 + 2*(ga - 93), span = ga => `${first(ga)}–${first(ga)+1}`, e = d.e || [], gas = [...new Set(e.map(x=>x[0]))];
+    const row = ([ga, bill, near, short, sponsor, stage, pa])=>{ const id = `${ga}-${bill.replace(' ','')}`, here = BYKEY().get(id), [t, n] = bill.split(' ');
+      const url = here ? href(here) : `https://ilga.gov/ftp/legislation/${ga}/BillStatus/HTML/${String(ga).padStart(3,'0')}00${t}${n.padStart(4,'0')}.html`;
+      const st = here ? here.x.stage||1 : stage, act = here ? here.x.pa : pa, live = here && here.x.ga === LATEST;
+      return `<li><div><a href="${esc(url)}"${here ? '' : ' target="_blank" rel="noopener"'}><span class="mono">${esc(bill)}</span> ${esc(here ? here.x.short : billTitle(short) || 'No short title')}${here ? '' : ' ↗'}</a>
+          <div class="muted">${[here && chiefOf(here)?.title || sponsor, st===5 ? '' : live ? STAGES[st-1] : END[st]].filter(Boolean).map(esc).join(' · ')}${st===5 ? `${here && chiefOf(here) || sponsor ? ' · ' : ''}<b>Became law</b>${act ? ` (Public Act ${esc(act)})` : ''}` : ''}</div></div>
+        <span class="chip">${near ? 'Nearly the same' : 'Similar'}</span></li>`; };
+    const block = (ga, rows, more) => `<div class="ev"><h3>${gaName(ga)} <span class="muted">${span(ga)}</span></h3><ul>${rows.slice(0,3).map(row).join('')}</ul>${rows.length>3 ? `<details><summary>${pl(rows.length-3, 'more bill')} from this assembly</summary><ul>${rows.slice(3).map(row).join('')}</ul></details>` : ''}</div>`;
+    const of = (list, ga) => list.filter(x=>x[0]===ga), near = e.filter(x=>x[2]), law = e.filter(x=>x[5]===5), lgas = [...new Set((d.l||[]).map(x=>x[0]))];
+    const blocks = gas.map(ga=>block(ga, of(e, ga)));
+    box.hidden = false;
+    $('.sec-t', box).textContent = e.length && lgas.length ? 'Earlier and later versions' : e.length ? 'Earlier versions' : 'Later versions';
+    el.innerHTML = `${lgas.length ? `${e.length ? '<p class="ev-s"><b>It came back.</b> Bills like this one were introduced again later:</p>' : ''}${lgas.map(ga=>block(ga, of(d.l, ga))).join('')}${e.length ? '<p class="ev-s"><b>Before this one</b></p>' : ''}` : ''}
+      ${e.length ? `<p class="ev-s">${near.length ? 'Nearly the same bill' : 'A similar bill'} was introduced in ${(gs=>gs.length===1 ? `the ${gaName(gs[0])} (${span(gs[0])})` : `${gs.length} earlier General Assemblies, first in ${first(Math.min(...gs))}–${first(Math.min(...gs))+1}`)(near.length ? [...new Set(near.map(x=>x[0]))] : gas)}.${law.length ? ` ${law.length===1 ? 'One of the bills below' : `${law.length} of the bills below`} became law.` : ''}</p>` : ''}
+      ${blocks.slice(0,3).join('')}${blocks.length>3 ? `<details class="ev-m"><summary>${pl(blocks.length-3, 'more assembly', 'more assemblies')}</summary>${blocks.slice(3).join('')}</details>` : ''}
+      <p class="muted ev-n">Found by comparing ILGA's summaries of bills as introduced, back to 2003. The bills' full texts may differ, and versions with a reworded summary can be missed. Placeholder and appropriations bills are left out.</p>`;
+  }).catch(()=>{});   // optional: the rest of the page stands without it
+}
+
+/* witness slips filed for the bill's committee hearings, by organization; people who filed for themselves are only counted
+   (pipeline/slips.py). A bill whose slips have not been collected has no section. */
+function slipsSection(r, el){
+  const box = el.closest('section'); box.hidden = true;
+  get(`bills/${r.x.ga}/w/${billSlice(r)}`).then(W=>{ const w = W[r.key]; if (!w || !el.isConnected) return;
+    const [s, o, n] = w.n, both = s + o, all = both + n; box.hidden = false;
+    if (!all){ el.innerHTML = '<p class="muted" style="margin:0">No witness slips were filed on this bill.</p>'; return; }
+    const side = (k, title, list, ind, tot)=>{ const li = ([name, c])=>`<li><span>${esc(name)}</span><span class="num muted">${fmt(c)}</span></li>`, top = list.slice(0, 8), more = list.slice(8);
+      return `<div class="slip ${k}"><h3>${title} <span class="num">${fmt(tot)}</span></h3>
+        ${list.length ? `<ul>${top.map(li).join('')}</ul>${more.length ? `<details><summary>${pl(more.length, 'more organization')}</summary><ul>${more.map(li).join('')}</ul></details>` : ''}` : `<p class="muted">${tot ? 'No organizations named.' : 'None filed.'}</p>`}
+        ${ind ? `<p class="muted">${list.length ? 'Plus ' : ''}${pl(ind, 'slip')} from individuals or without a recognized organization</p>` : ''}</div>`; };
+    el.innerHTML = `${both ? `<div class="slipbar" role="img" aria-label="${fmt(s)} in support, ${fmt(o)} opposed"><i class="s" style="flex:${s}"></i><i class="o" style="flex:${o}"></i></div>` : ''}
+      <div class="slips">${side('s', 'Support', w.s, w.ind[0], s)}${side('o', 'Oppose', w.o, w.ind[1], o)}</div>
+      ${n ? `<p class="muted slip-n">${pl(n, 'more slip')} took no position on the merits.</p>` : ''}
+      ${w.v ? `<details class="slip-v"><summary>By version of the bill</summary><div class="ctab" tabindex="0" role="region" aria-label="Slips by version"><table><thead><tr><th scope="col">Version</th><th scope="col">Support</th><th scope="col">Oppose</th><th scope="col">No position</th></tr></thead><tbody>${w.v.map(([l, ...c])=>`<tr><th scope="row">${esc(l)}</th>${c.map(x=>`<td>${fmt(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>` : ''}
+      <p class="muted slip-n">Witness slips are statements filed with the General Assembly before committee hearings. Anyone can file one, and groups often ask their members to, so the counts show who was organized, not public opinion.</p>`;
+  }).catch(()=>{});   // optional: the rest of the page stands without it
+}
+
 /* ---- bill page ---- */
 SECTIONS.bill.push(
   { id:'synopsis', title:'Synopsis', render(r, el){ el.innerHTML = `<div class="prose mclamp">${esc(r.x.synopsis) || '<span class="muted">No synopsis in the data.</span>'}</div>`; } },
@@ -2456,6 +2561,8 @@ SECTIONS.bill.push(
         $('#st-all', el)?.addEventListener('click', e=>{ const ol = $('#st-ol', el), all = ol.classList.toggle('keyonly') === false; e.target.setAttribute('aria-expanded', all);
           e.target.textContent = all ? 'Show key steps only' : `Show all ${steps.length + 1} steps`; $('#st-n', el).textContent = all ? `All ${steps.length + 1} steps` : `${steps.length - minor + 1} key steps of ${steps.length + 1}`; }); })
       .catch(()=>{ el.innerHTML = '<p class="muted" style="margin:0">The history file did not load. Reload the page to try again.</p>'; }); } },
+  { id:'earlier', title:'Earlier versions', show: r=>!!MAN.earlier?.[r.x.ga]?.includes(billSlice(r)), render: earlierSection },
+  { id:'slips', title:'Who supported and opposed it', show: r=>!!MAN.slips?.[r.x.ga]?.includes(billSlice(r)), render: slipsSection },
   { id:'related', title:'Related records', render(r, el){ crossSection(r, el); } },
   { id:'facts', title:'At a glance', side:true, render(r, el){ const x=r.x;
       el.innerHTML = factList([['Number',`<span class="mono">${esc(x.bill)}</span>`],['Type',esc(BILLTYPE[x.type]||x.type)],['Chamber',esc(x.chamber)],['Introduced',fd(x.intro)],['Latest action',`${esc(x.last_action)}<div class="muted">${fd(x.last_date)}</div>`],['Furthest stage',`<span class="stage s${x.stage}">${STAGES[(x.stage||1)-1]}</span>`], x.cmte && ['Approved by', cmLinkOf(x.ga, x.cmte)], x.pa && ['Public Act', `${esc(x.pa)}${x.law_date?`<div class="muted">${fd(x.law_date)}</div>`:''}`], ['Session',`${gaName(x.ga)}<div class="muted">${esc(gaYears(x.ga))}</div>`]]); } },
@@ -2671,7 +2778,7 @@ function drawNetwork(){
   for (const d of nodes.slice().sort((a,b)=>b.deg-a.deg)){ if (labelled.size >= 18) break;
     const bx = [d.x+rad(d)+2, d.y-7, d.x+rad(d)+4+last(d.p.name).length*6, d.y+6];
     if (bx[2] > W || boxes.some(b=>bx[0]<b[2] && bx[2]>b[0] && bx[1]<b[3] && bx[3]>b[1])) continue; boxes.push(bx); labelled.add(d.i); }
-  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Co-sponsorship network">
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`Co-sponsorship network of ${nodes.length} legislators. Most connected: ` + nodes.slice().sort((a,b)=>b.deg-a.deg).slice(0,5).map(d=>d.p.name).join(', ') + '. Use the Find a legislator menu to look one up.')}">
     <g>${edges.map((e,j)=>`<line data-e="${j}" x1="${at.get(e.a).x.toFixed(1)}" y1="${at.get(e.a).y.toFixed(1)}" x2="${at.get(e.b).x.toFixed(1)}" y2="${at.get(e.b).y.toFixed(1)}" style="stroke-width:${(0.6+2.6*e.w/maxW).toFixed(2)};opacity:${(0.18+0.5*e.w/maxW).toFixed(2)}"/>`).join('')}</g>
     <g>${nodes.map(d=>`<circle data-n="${d.i}" cx="${d.x.toFixed(1)}" cy="${d.y.toFixed(1)}" r="${rad(d).toFixed(1)}" style="fill:${col(d)}"/>`).join('')}</g>
     <g>${nodes.map(d=>`<text data-t="${d.i}" x="${(d.x+rad(d)+3).toFixed(1)}" y="${(d.y+3.5).toFixed(1)}" ${labelled.has(d.i)?'':'visibility="hidden"'}>${esc(last(d.p.name))}</text>`).join('')}</g></svg>`;
@@ -3013,7 +3120,7 @@ SECTIONS.org.push(
         <div class="kpi"><span class="l">Years in the data</span><span class="v">${yrs.length?`${yrs[0]}–${String(yrs[yrs.length-1]).slice(2)}`:'—'}</span><span class="s">${o.reports.filter(r=>!r.year).length?`${o.reports.filter(r=>!r.year).length} undated`:'all dated'}</span></div>
         <div class="kpi"><span class="l">Busiest year</span><span class="v">${busy?busy[0]:'—'}</span><span class="s">${busy?pl(busy[1],'report'):''}</span></div>
         <div class="kpi"><span class="l">Subtopics covered</span><span class="v">${new Set(o.reports.filter(isPol).map(r=>r.sub)).size}</span><span class="s">across ${new Set(o.reports.filter(isPol).map(r=>r.major)).size} major topics</span></div></div>`; } },
-  { id:'output', title:'Reports per year', render(o, el){ const ys = range(2006, Math.max(2026, ...o.reports.map(r=>r.year||0))), c = count(o.reports, r=>r.year);
+  { id:'output', title:'Reports per year', render(o, el){ const ys = range(2006, Math.max(YMAX, ...o.reports.map(r=>r.year||0))), c = count(o.reports, r=>r.year);
       el.innerHTML = '<div id="og-yr"></div>';
       columns($('#og-yr'), ys.map(String), [{label:'Reports', cls:'ds-tt', color:'--s-tt', values:ys.map(y=>c.get(y)||0)}], {height:170}); } },
   { id:'agenda', title:'What they write about', render(o, el){
@@ -3070,9 +3177,9 @@ let CBDOC = null, CBJUMP = null;
 const CBK = { q:'' };
 async function renderCodebook(){
   if (!MAN.v?.codebook_doc){ $('#view').innerHTML = `<div class="phead"><div><h1>Codebook</h1><p>The codebook will be posted here.</p></div></div>`; return; }
-  if (!CBDOC){ $('#view').innerHTML = '<div class="loading">Loading the codebook…</div>'; const me = CUR;
+  if (!CBDOC){ $('#view').innerHTML = '<div class="loading">Loading the codebook…</div>'; const me = navSeq;
     try { CBDOC = await get('codebook_doc'); } catch (e){ $('#view').innerHTML = `<p class="muted">Could not load the codebook (${esc(e.message)}).</p>`; return; }
-    if (CUR !== me) return; }
+    if (navSeq !== me) return; }
   const D = CBDOC, nsub = D.majors.reduce((a,m)=>a+m.subs.length,0), known = new Set(D.majors.flatMap(m=>m.subs.map(x=>x.code)));
   const n = count(R.filter(r=>r.sub!=null), r=>r.sub);
   // codes inside a cross-reference become links; "400s" points at the whole major topic
@@ -3208,9 +3315,9 @@ function pairBars(el, items, colors, {labelW=210, rowH=34}={}){
   const W=cw(el), nar = W < 480; labelW = nar ? 0 : Math.min(labelW, W*.42);
   const RH = nar ? rowH+14 : rowH, top = nar ? 16 : 4, m={l:labelW,r:nar?40:52}, H=items.length*RH+2, iw=W-m.l-m.r;
   const mx = niceMax(Math.max(0.01,...items.flatMap(d=>d.vals))), bh=(rowH-10)/2, cpx = nar ? W/6.6 : labelW/6.4;
-  let s = `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Paired bar chart">`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc('Paired bar chart. ' + items.map(d=>`${d.label}: ${d.vals.map(v=>pct(v,0)).join(' and ')}`).join('; '))}">`;
   items.forEach((d,i)=>{ const y=i*RH+1, lab=d.label.length>cpx?d.label.slice(0,Math.floor(cpx)-1)+'…':d.label;
-    s += `<g class="hb" data-i="${i}" style="cursor:${d.onclick?'pointer':'default'}"${d.onclick?` tabindex="0" role="button" aria-label="${esc(d.label)}"`:''}><rect x="0" y="${y}" width="${W}" height="${RH}" fill="transparent"/>`
+    s += `<g class="hb" data-i="${i}" style="cursor:${d.onclick?'pointer':'default'}"${d.onclick?` tabindex="0" role="button" aria-label="${esc(`${d.label}: ${d.vals.map(v=>pct(v,0)).join(' and ')}`)}"`:''}><rect x="0" y="${y}" width="${W}" height="${RH}" fill="transparent"/>`
       + (nar ? `<text x="2" y="${y+12}" style="fill:var(--ink-2);font-size:12px">${esc(lab)}</text>` : `<text x="${m.l-8}" y="${y+rowH/2+4}" text-anchor="end" style="fill:var(--ink-2);font-size:12px">${esc(lab)}</text>`);
     d.vals.forEach((v,j)=>{ const w=Math.max(v>0?2:0, iw*v/mx), yy=y+top+j*(bh+2);
       s += `<path d="${rRight(m.l,yy,w,bh,2)}" style="fill:var(${colors[j]})"/><text x="${m.l+w+5}" y="${yy+bh-1.5}" style="fill:var(--ink-2);font-size:10.5px">${pct(v,0)}</text>`; });
@@ -3224,7 +3331,7 @@ function pairBars(el, items, colors, {labelW=210, rowH=34}={}){
 function divBars(el, items, colors, ends, {rowH=21}={}){
   const W=cw(el), lab = Math.min(170, Math.round(W*0.36)), plot = W-lab-8, mid = lab + plot/2, half = plot/2 - 34, H=items.length*rowH+24;
   const mx = Math.max(0.01,...items.map(d=>Math.abs(d.value))), cpx = lab/6.3;
-  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Difference chart"><text x="${mid-6}" y="12" text-anchor="end" style="font-size:11px;fill:var(${colors[0]})">← ${ends[0]}</text><text x="${mid+6}" y="12" style="font-size:11px;fill:var(${colors[1]})">${ends[1]} →</text>`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`Difference in points, ${ends[0]} against ${ends[1]}. ` + items.map(d=>`${d.label}: ${d.value>=0?'+':''}${(d.value*100).toFixed(1)}`).join('; '))}"><text x="${mid-6}" y="12" text-anchor="end" style="font-size:11px;fill:var(${colors[0]})">← ${ends[0]}</text><text x="${mid+6}" y="12" style="font-size:11px;fill:var(${colors[1]})">${ends[1]} →</text>`;
   items.forEach((d,i)=>{ const y=20+i*rowH, w=half*Math.abs(d.value)/mx, pos=d.value>=0, x=pos?mid:mid-w, pts=(d.value*100).toFixed(1);
     s += `<g class="hb" data-i="${i}"><rect x="0" y="${y}" width="${W}" height="${rowH}" fill="transparent"/>`
       + `<text x="${lab-6}" y="${y+rowH/2+4}" text-anchor="end" style="fill:var(--ink-2);font-size:11.5px">${esc(d.label.length>cpx?d.label.slice(0,Math.floor(cpx)-1)+'…':d.label)}</text>`
@@ -3254,7 +3361,7 @@ function sankey(el, nodes, links, {height=360, heads=[], unit='bills', onNode, p
   for (const n of live){ let y = n.y; for (const l of n.outs.sort((a,b)=>byId.get(a.t).y-byId.get(b.t).y)){ l.sy = y; y += l.v*k; }
                          y = n.y; for (const l of n.ins.sort((a,b)=>byId.get(a.s).y-byId.get(b.s).y)){ l.ty = y; y += l.v*k; } }
   const col = n => cssColor(n.color || '--accent');
-  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Flow diagram">`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc('Flow diagram. ' + [...Array(cols)].map((_,c)=>`${heads[c] ? heads[c] + ': ' : ''}${colN(c).slice(0,8).map(n=>`${n.label} ${fmt(n.v)}`).join(', ')}`).join('. '))}">`;
   heads.forEach((h,c)=>{ const last = c===cols-1 && cols>1; s += `<text x="${last?W:X(c)}" y="12" text-anchor="${last?'end':'start'}" style="font-size:11.5px;font-weight:700;fill:var(--ink-2)">${esc(h)}</text>`; });
   links.forEach((l,i)=>{ const a = byId.get(l.s), b = byId.get(l.t), x0 = a.x+nw, x1 = b.x, xm = (x0+x1)/2, w = l.v*k;
     s += `<path class="sk-l" data-i="${i}" d="M${x0},${l.sy}C${xm},${l.sy} ${xm},${l.ty} ${x1},${l.ty}L${x1},${l.ty+w}C${xm},${l.ty+w} ${xm},${l.sy+w} ${x0},${l.sy+w}Z" style="fill:${l.color ? cssColor(l.color) : col(a)}"/>`; });
@@ -3330,7 +3437,7 @@ const cmStats = (c, major=null, sub=null) => { const bs = c.bills.filter(b=>(maj
 function renderCommittees(){
   const ga = legGA();
   if (!CMDATA[ga]){ $('#view').innerHTML = legBar('committees') + '<div class="loading">Reading committee assignments from the bill histories…</div>';
-    const me = CUR; withLoading(ensureCm(ga)).then(()=>{ if (CUR===me) renderCommittees(); }); return; }
+    const me = navSeq; return withLoading(ensureCm(ga)).then(()=>{ if (navSeq===me) renderCommittees(); }); }
   const all = CMDATA[ga], B = billsOf(ga).filter(isBillT), assigned = new Set(all.flatMap(c=>c.bills.map(b=>b.r))), okd = new Set(all.flatMap(c=>c.bills.filter(b=>b.ok).map(b=>b.r)));
   const busiest = all.slice().sort((a,b)=>b.bills.length-a.bills.length)[0];
   $('#view').innerHTML = `${legBar('committees')}
@@ -3401,7 +3508,7 @@ function cmUpdate(){
 /* committee pages */
 function renderCommitteePage(){
   if (!CMDATA[ROUTE.ga]){ $('#view').innerHTML = '<div class="loading">Reading committee assignments from the bill histories…</div>';
-    const me = CUR; withLoading(ensureCm(ROUTE.ga)).then(()=>{ if (CUR===me) renderRecord(); }); return; }
+    const me = navSeq; return withLoading(ensureCm(ROUTE.ga)).then(()=>{ if (navSeq===me) renderRecord(); }); }
   renderRecord();
 }
 HEADS.committee = c => ({ crumb:['committees','Committees'], eyebrow:`${c.ch} committee · ${gaName(c.ga)}`, title:esc(c.name), sub:'', chips:'', actions:'' });
@@ -3518,15 +3625,15 @@ const dayBill = (r, acts) => `<li><div class="dk-h"><a class="mono" href="#bill-
 const daySummary = groups => groups.filter(([k])=>DAYK_SHORT[k]).map(([k, bs])=>`<b class="num">${fmt(bs.length)}</b> ${DAYK_SHORT[k]}`).join(' · ');
 
 async function renderDay(){
-  const me = CUR;
+  const me = navSeq;
   $('#view').innerHTML = `<nav class="vtabs" aria-label="Bills">${BILLTABS.map(([k,l])=>`<a href="#${k}" class="vtab" aria-current="${k==='day'?'page':'false'}">${l}</a>`).join('')}</nav><div class="loading">Reading the day's actions…</div>`;
   let idx; try { idx = await dayIndex(); } catch { idx = {}; }
-  if (CUR !== me) return;
+  if (navSeq !== me) return;
   const dates = Object.keys(idx).sort(), last = dates[dates.length-1];
   if (!dates.length){ $('#view').innerHTML = `<div class="phead"><div><h1>What happened in the General Assembly?</h1><p>This page appears once the dated bill actions have been downloaded (<b>Update bills from ILGA</b>) and the site is published.</p></div></div>`; return; }
   const d = ROUTE.date || dayYesterday();
   let acts; try { acts = await dayActs(d); } catch { acts = []; }
-  if (CUR !== me) return;
+  if (navSeq !== me) return;
   const prev = dates.filter(x=>x<d).pop(), next = dates.find(x=>x>d);
   const sel = acts.filter(a=>(!DY.ch || a.ch===DY.ch) && (DY.major==null || a.r.major===DY.major));
   const groups = dayGroups(sel), main = groups.filter(([k])=>!DAYK_INFO[k].routine), routine = groups.filter(([k])=>DAYK_INFO[k].routine);
@@ -3805,7 +3912,7 @@ function parseRoute(t){
 const tabOf = rt => ({day:'bills', 'bills-introduced':'bills', 'bills-committee':'bills', 'bills-law':'bills', 'bills-activity':'bills', bill:'bills', report:'thinktanks', org:'thinktanks', 'thinktanks-reports':'thinktanks', speech:'speeches', governor:'speeches', sponsor:'sponsors', committee:'committees', trends:'topics'})[rt.view] || rt.view;
 const sectionOf = rt => { const t = tabOf(rt); return LEGTABS.some(([k])=>k===t) ? 'bills' : t; };
 function navHTML(){ const cur = sectionOf(ROUTE), key = t => t[3] || t[0];
-  const btn = t => `<button data-v="${t[0]}" ${key(t)===cur?'aria-current="page"':''}>${t[2]?`<i class="dot ${t[2]}"></i>`:''}${t[1]}</button>`;
+  const btn = t => `<a href="#${t[0]}" data-v="${t[0]}" ${key(t)===cur?'aria-current="page"':''}>${t[2]?`<i class="dot ${t[2]}"></i>`:''}${t[1]}</a>`;
   const here = TABS.find(t=>t && key(t)===cur);
   // phones: one button showing the current section, opening the full menu grouped as on desktop
   const groups = [], labels = ['', 'The General Assembly', 'More']; let g = 0; groups[0] = [];
@@ -3864,7 +3971,7 @@ function bindNavSub(n){
   panel.addEventListener('focusout', e=>{ if (!panel.contains(e.relatedTarget)) navSubClose(true); });
   panel.addEventListener('click', e=>{ if (e.target.closest('a')) navSubClose(true); });
 }
-function drawNav(){ const n = $('nav.tabs'); n.innerHTML = navHTML(); bindNavSub(n); $$('[data-v]', n).forEach(b=>b.addEventListener('click', ()=>nav(b.dataset.v)));
+function drawNav(){ const n = $('nav.tabs'); n.innerHTML = navHTML(); bindNavSub(n);   /* the entries are links, followed by the click handler for every #link */
   const mb = $('.menu-btn', n), mp = $('#menu-panel'); mb.addEventListener('click', ()=>{ const open = mp.hidden; mp.hidden = !open; mb.setAttribute('aria-expanded', open); });
   n.onkeydown = e=>{ if (e.key === 'Escape' && !mp.hidden){ mp.hidden = true; mb.setAttribute('aria-expanded', false); mb.focus(); } }; }
 /* nav(token): go to a tab or record page, remembering where we came from */
@@ -3875,15 +3982,20 @@ function nav(token, {record=true, keep=false}={}){
   CUR = token; ROUTE = parseRoute(token); if (ROUTE.view === 'search' && ROUTE.params != null) srApply(ROUTE.params); applyParams(ROUTE); drawNav(); hideTip(); try { localStorage.setItem('ilpa2-view', token); } catch {}
   if (!R.length) return;
   const want = needsFor(ROUTE), me = ++navSeq;
-  const draw = ()=>{ if (me !== navSeq) return; (RENDER[ROUTE.view] || (ROUTE.view==='committee' ? renderCommitteePage : renderRecord))(); if (!keep) scrollTo({top:0});
-    // the browser tab, history and screen readers name the page by its heading; focus follows the navigation (the menu and the old page were redrawn)
-    const h = ROUTE.view === 'home' ? '' : ($('#view h1')?.textContent || '').replace(/\s+/g,' ').trim(), vt = $('#view .vtab[aria-current="page"]'), vtn = vt && vt !== vt.parentElement.querySelector('.vtab') ? vt.textContent.trim() : '';
-    document.title = (vtn && vtn !== h ? vtn + ' · ' : '') + (h ? h + ' · ' : '') + SITE_TITLE;
+  const draw = ()=>{ if (me !== navSeq) return; const later = (RENDER[ROUTE.view] || (ROUTE.view==='committee' ? renderCommitteePage : renderRecord))(); if (!keep) scrollTo({top:0});
+    setTitle(); later?.then?.(()=>{ if (me === navSeq) setTitle(); });   // some pages fetch their own file first
+    if (!LOADED.words) (window.requestIdleCallback || setTimeout)(()=>loadWords().catch(()=>{}));   // so the next page is quick
     const ae = document.activeElement; if (!keep && me > 1 && (!ae || ae === document.body || !document.contains(ae))) $('#view').focus({preventScroll:true});   // not on first load
     countView(CUR); };
-  const pending = [...want.details.filter(g=>!LOADED.details.has(g)), ...want.links.filter(g=>!LOADED.links.has(g)),
+  const setTitle = ()=>{
+    // the browser tab, history and screen readers name the page by its heading; focus follows the navigation (the menu and the old page were redrawn)
+    const h = ROUTE.view === 'home' ? '' : ($('#view h1')?.textContent || '').replace(/\s+/g,' ').trim(), vt = $('#view .vtab[aria-current="page"]'), vtn = vt && vt !== vt.parentElement.querySelector('.vtab') ? vt.textContent.trim() : '';
+    document.title = (vtn && !h.startsWith(vtn) ? vtn + ' · ' : '') + (h ? h + ' · ' : '') + SITE_TITLE; };
+  const pending = [...(want.words && !LOADED.words ? ['words'] : []), ...want.details.filter(g=>!LOADED.details.has(g)), ...want.links.filter(g=>!LOADED.links.has(g)),
                    ...(want.text||[]).filter(r=>r?.ds==='bills' && !LOADED.details.has(r.x.ga) && !LOADED.slices.has(`${r.x.ga}/${billSlice(r)}`))];
   if (!pending.length) return draw();
+  if (ROUTE.view === 'search'){   // the synopses are a large file: show the page and what matches so far, then the rest
+    SR.wait = true; draw(); need(want).catch(e=>toast('Could not load all the texts: ' + e.message)).finally(()=>{ SR.wait = false; if (ROUTE.view === 'search') srUpdate(); }); return; }
   withLoading(need(want)).then(draw);
 }
 let navSeq = 0; const SITE_TITLE = document.querySelector('meta[property="og:site_name"]')?.content || document.title;   // not the entry page's own title
@@ -3901,7 +4013,10 @@ function countView(token){
   document.head.appendChild(sc);
 }
 /* which session files a view needs: bill text for search and bill pages, sponsor links for anything about sponsors */
-function needsFor(rt){
+const NOWORDS = new Set(['home','bills','bills-introduced','bills-committee','bills-law','bills-activity','day','bill','sponsors','sponsor','parties',
+  'committees','committee','replay','speeches','thinktanks','topics','trends','find','about','contact','codebook']);   // pages that show no sentence or abstract (a bill page and the topics list fill theirs in)
+function needsFor(rt){ return {...filesFor(rt), words: !NOWORDS.has(rt.view)}; }
+function filesFor(rt){
   const all = allGAs();
   switch (rt.view){
     case 'bills-committee': { const g = BL.ga ?? LATEST; if (!CMDATA[g]) ensureCm(g).then(()=>{ if (ROUTE.view==='bills-committee') renderBills(); }); return {details:BL.q?[g]:[], links:[g]}; }
@@ -3915,7 +4030,7 @@ function needsFor(rt){
   }
 }
 function withLoading(p){
-  const t = setTimeout(()=>{ $('#view').insertAdjacentHTML('afterbegin', '<div class="loadbar" id="loadbar">Loading session data…</div>'); }, 150);
+  const t = setTimeout(()=>{ $('#view').insertAdjacentHTML('afterbegin', '<div class="loadbar" id="loadbar" role="status">Loading session data…</div>'); }, 150);
   return p.catch(e=>toast('Could not load data: ' + e.message)).finally(()=>{ clearTimeout(t); $('#loadbar')?.remove(); });
 }
 function back(){ const p = STACK.pop(); if (!p) return nav(tabOf(ROUTE), {record:false}); nav(p.token, {record:false}); scrollTo({top:p.y}); }
@@ -3940,7 +4055,24 @@ function phonePass(root){
 }
 function labelTables(root){ for (const t of root.querySelectorAll('table.dt')){ const hs = [...t.querySelectorAll('thead th')].map(th=>th.textContent.replace(/[▲▼]/g,'').trim());
   for (const tr of t.querySelectorAll('tbody tr')) [...tr.children].forEach((td,i)=>{ if (td.tagName==='TD' && !td.hasAttribute('data-l') && td.colSpan===1) td.setAttribute('data-l', hs[i]||''); }); } }
-new MutationObserver(()=>{ labelTables(document); phonePass(document); urlSync(); announceCount(); }).observe(document.getElementById('view'), {childList:true, subtree:true});
+new MutationObserver(()=>{ labelTables(document); phonePass(document); urlSync(); announceCount(); keepFocus(); }).observe(document.getElementById('view'), {childList:true, subtree:true});
+/* Filters, sorting, pagers and clickable bars redraw the part of the page they sit in, which would drop keyboard focus back to
+   the top of the document. Remember the control last focused; if a redraw removed it, focus the one that took its place. */
+let KEEP = null;
+const stem = e => (e.getAttribute('aria-label') || e.textContent || '').replace(/\s+/g,' ').replace(/[:(].*$/,'').trim().slice(0,60);
+document.getElementById('view').addEventListener('focusin', e=>{ const el = e.target; if (el.id === 'view'){ KEEP = null; return; }
+  const hosts = []; for (let p = el.parentElement; p && p.id !== 'view'; p = p.parentElement) if (p.id) hosts.push(p.id);
+  KEEP = {el, id:el.id, hosts, tag:el.localName, cls:el.classList[0] || '', data:JSON.stringify(el.dataset), stem:stem(el)}; });
+document.addEventListener('pointerdown', e=>{ if (KEEP && !KEEP.el.contains(e.target)) KEEP = null; }, true);
+function keepFocus(){
+  if (!KEEP || KEEP.el.isConnected || (document.activeElement && document.activeElement !== document.body)) return;
+  let to = KEEP.id && document.getElementById(KEEP.id);
+  if (!to){ const host = KEEP.hosts.map(i=>document.getElementById(i)).find(Boolean) || $('#view');
+    const score = e => (stem(e)===KEEP.stem ? 4 : 0) + (JSON.stringify(e.dataset)===KEEP.data && KEEP.data!=='{}' ? 2 : 0) + ((e.classList[0]||'')===KEEP.cls ? 1 : 0);
+    const best = $$(KEEP.tag, host).filter(e=>!e.disabled && (e.tabIndex >= 0)).map(e=>[score(e), e]).sort((a,b)=>b[0]-a[0])[0];
+    to = best && best[0] >= 2 ? best[1] : host.classList.contains('pager') ? $('button:not([disabled])', host) : null; }
+  if (to && !to.disabled) to.focus({preventScroll:true});
+}
 /* the list's result count, read out after a filter or search changes it; quiet when a new page opens */
 let ANN = {view:null, text:null, t:0};
 function announceCount(){ clearTimeout(ANN.t); ANN.t = setTimeout(()=>{
