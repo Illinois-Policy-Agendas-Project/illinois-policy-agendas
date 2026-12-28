@@ -9,16 +9,19 @@ General Assembly (IAP/Bills/Live data/all_ilga_bills_march2026.csv); sessions on
 How two bills are compared: each summary as introduced becomes a list of its words and word pairs, with dates, years and
 stock phrases ("Provides that", "Effective immediately") left out, weighted so that rare words count more (TF-IDF); the
 score is their cosine similarity, from 0 to 1. The cutoffs were set by reading samples of 104th General Assembly bills:
-    0.85 and up      nearly the same summary
+    0.85 and up      nearly the same summary (if at least 75% of the wording is shared too; see shared())
     0.65 to 0.85     similar: usually the same proposal, reworded or reworked
     0.55 to 0.65     similar only if both bills touch the same section of law; without that, mostly other bills on the topic
+The percentage on the page is a separate, plainer measure (shared()): how much of the two summaries' wording is the same.
 Left out on both sides: placeholder ("shell") bills that make a technical change or hold only a short title, and
 appropriations and "revisory" clean-ups, which come back every year.
 """
 import csv, gzip, re, sys
 from collections import Counter, defaultdict
+from difflib import SequenceMatcher
 
 NEAR, ALIKE, SAME_LAW = .85, .65, .55
+NEAR_PCT = 75   # and at least this much shared wording, so the label never contradicts the percentage
 COLS = ['ga', 'bill', 'short', 'sponsor', 'stage', 'pa', 'refs', 'text']
 STOP = set('''the a an of to in and or for that by on with any be is are as at from this such not its it if which who other than under
 shall may must provides provide provided provision provisions amends amend act illinois code section sections concerning makes make changes
@@ -38,6 +41,19 @@ def words(text):
         if w not in STOP:
             c.append(w)
     return c + [f'{a} {b}' for a, b in zip(c, c[1:])]
+
+
+def wording(text):
+    """A summary's words in order, without its dates, years and effective date, which change with every reintroduction."""
+    t = re.sub(r'\beffective (immediately|upon becoming law|on becoming law|(?:%s) \d{1,2}, \d{4})\.?' % MONTH, ' ', introduced(text).lower())
+    return re.findall(r"[a-z]+(?:'[a-z]+)?|\d[\d,.]*\d|\d", WHEN.sub(' ', t))
+
+
+def shared(a, b):
+    """Percent of the wording two word lists share: twice the words in matching runs, over the words in both. Rounded down,
+    so that 100 means the same words in the same order."""
+    m = sum(x.size for x in SequenceMatcher(None, a, b, autojunk=False).get_matching_blocks())
+    return 200 * m // ((len(a) + len(b)) or 1)
 
 
 def usable(text, short=''):
@@ -63,7 +79,7 @@ def load_past(path):
 
 
 def find(current, past, each=4):
-    """{(ga, bill): [[ga, bill, near (1 or 0), short, sponsor, stage, pa], ...] newest first} for the bills in `current`,
+    """{(ga, bill): [[ga, bill, near (1 or 0), short, sponsor, stage, pa, percent], ...] newest first} for the bills in `current`,
     compared with `past` and with older sessions in `current`. Both are lists of dicts with COLS; stage is 1 introduced,
     2 out of committee, 3 passed one chamber, 4 passed both, 5 law.
     At most `each` bills per past session, the closest ones, so that the first session an idea appeared in is never cut off."""
@@ -105,19 +121,23 @@ def find(current, past, each=4):
                         by[ga[h[1]]].append(h)
                 hits = [h for g0 in sorted(by, reverse=True) for h in by[g0]]
                 if hits:
-                    out[(g, docs[a]['bill'])] = [[int(ga[i]), docs[i]['bill'], int(s >= NEAR), docs[i]['short'], docs[i]['sponsor'],
-                                                  int(docs[i]['stage']), docs[i]['pa']] for s, i in hits]
+                    mywords = wording(docs[a]['text'])
+                    pct = {i: shared(mywords, wording(docs[i]['text'])) for _, i in hits}
+                    rows = [[int(ga[i]), docs[i]['bill'], int(s >= NEAR and pct[i] >= NEAR_PCT), docs[i]['short'], docs[i]['sponsor'],
+                             int(docs[i]['stage']), docs[i]['pa'], pct[i]] for s, i in hits]
+                    out[(g, docs[a]['bill'])] = sorted(rows, key=lambda r: (-r[0], -r[7], -r[2]))
     return out
 
 
 def later(found, sessions):
-    """The same links the other way round, for bills of `sessions`: {(ga, bill): [[ga, bill, near], ...]} oldest first."""
+    """The same links the other way round, for bills of `sessions`: rows as in find(), with the title,
+    sponsor and outcome left blank since the site has those bills; oldest first."""
     out = defaultdict(list)
     for (g, bill), hits in found.items():
         for h in hits:
             if h[0] in sessions:
-                out[(h[0], h[1])].append([g, bill, h[2]])
-    return {k: sorted(v, key=lambda x: (x[0], -x[2]))[:12] for k, v in out.items()}
+                out[(h[0], h[1])].append([g, bill, h[2], '', '', 0, '', h[7]])
+    return {k: sorted(v, key=lambda x: (x[0], -x[7], -x[2]))[:12] for k, v in out.items()}
 
 
 def prepare(src, dest):
