@@ -69,6 +69,14 @@ jobs:
       - name: Get the data from Dropbox
         run: python pipeline/dropbox_sync.py pull
 
+      - name: Make the file of past sessions' bills, if there is none
+        continue-on-error: true   # without it the bill pages leave out "Earlier versions"
+        run: |
+          [ -f "$IL_AGENDAS_DATA/inputs/past_bills/past_bills.csv.gz" ] && exit 0
+          python pipeline/dropbox_sync.py get "Bills/Live data/all_ilga_bills_march2026.csv" "$RUNNER_TEMP/all_bills.csv"
+          python pipeline/earlier.py prepare "$RUNNER_TEMP/all_bills.csv"
+          rm "$RUNNER_TEMP/all_bills.csv"
+
       - name: Remove duplicate bills
         if: inputs.dedupe
         run: |

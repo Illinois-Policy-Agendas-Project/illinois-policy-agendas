@@ -115,9 +115,9 @@ The same update also runs on GitHub's servers (`.github/workflows/update.yml`), 
   "Original publication" (through doi.org when the publisher's old link has closed).
 - **Earlier versions of bills:** each bill page lists bills from past General Assemblies (back to the 93rd, 2003) whose ILGA
   summary says nearly the same thing, and, once a newer session is on the site, the later ones (`pipeline/earlier.py`
-  explains the method and cutoffs). Past sessions come from `inputs/past_bills/past_bills.csv.gz` in Dropbox, made once
-  from the project's file of all bills: `python pipeline/earlier.py prepare "all_ilga_bills_march2026.csv"`. Without that
-  file the section is left out.
+  explains the method and cutoffs). Past sessions come from `inputs/past_bills/past_bills.csv.gz` in Dropbox. The update on
+  GitHub makes it from `Bills/Live data/all_ilga_bills_march2026.csv` when it is missing, so delete it to have it made
+  again. Without that file the section is left out.
 - **Witness slips** (who supported or opposed each bill at its committee hearings, and for whom) are collected from
   ILGA by `pipeline/fetch_slips.py` into `inputs/witness_slips/<ga>/slips.csv` in Dropbox, one row per slip; bill
   pages show them under "Who supported and opposed it" (`pipeline/slips.py`; a bill without collected slips has no such

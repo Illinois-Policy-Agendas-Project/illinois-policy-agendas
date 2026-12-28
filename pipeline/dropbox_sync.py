@@ -7,6 +7,7 @@
                                             new or changed (bill status from ILGA, new think tank reports, worksheets,
                                             the publish log)
     python pipeline/dropbox_sync.py push-sources   upload bill files this run changed (after dedupe_bills.py)
+    python pipeline/dropbox_sync.py get <path under IAP> <file>   download one file to somewhere else (nothing is saved back)
 
 A file someone changed in Dropbox while the run was going is never overwritten: Dropbox refuses the upload because the
 file's version moved on, and the run reports it. Only the Python standard library is used.
@@ -225,10 +226,16 @@ def push_sources():
 
 def main(argv=None):
     global TOKEN
-    cmd = (argv or sys.argv[1:] or [''])[0]
-    if cmd not in ('pull', 'push', 'push-sources'):
+    args = argv or sys.argv[1:] or ['']
+    cmd = args[0]
+    if cmd not in ('pull', 'push', 'push-sources', 'get') or (cmd == 'get' and len(args) != 3):
         raise SystemExit(__doc__)
     TOKEN = token()
+    if cmd == 'get':
+        data, _ = fetch(f'{IAP}/{args[1]}')
+        Path(args[2]).write_bytes(data)
+        print(f'Downloaded {args[1]} ({len(data) / 1e6:.1f} MB).')
+        return
     {'pull': pull, 'push': push, 'push-sources': push_sources}[cmd]()
 
 
