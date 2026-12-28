@@ -12,6 +12,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 import ftfy
+import earlier
 import slips
 import pandas as pd
 
@@ -793,6 +794,34 @@ def load_dated_actions(sess, ga, bills, rep, ds):
     return dict(out)
 
 
+def find_earlier(sessions, rep):
+    """({(ga, bill): earlier versions}, {(ga, bill): later versions}) for the sessions on the site (pipeline/earlier.py)."""
+    ds = 'Earlier versions of bills'
+    try:
+        path = DATA / 'inputs' / 'past_bills' / 'past_bills.csv.gz'
+        past = earlier.load_past(path) if path.exists() else []
+        live = [s for s in sessions if not s.get('upcoming') and s['bills']]
+        if not past and len(live) < 2:
+            rep.note(ds, f'Left out: no file of past sessions yet ({show(path)}; made by pipeline/earlier.py).')
+            return {}, {}
+        refs = {(int(p['ga']), p['bill']): p['refs'] for p in past}
+        for s in CFG['bills']['sessions']:   # sections of law, for bills newer than that file
+            f = DATA / s['actions'] / 'bill_status.csv' if s.get('actions') else None
+            if f and f.exists():
+                with f.open(newline='', encoding='utf-8') as fh:
+                    refs.update({(int(s['ga']), r['bill']): r['refs'] for r in csv.DictReader(fh) if r.get('refs')})
+        current = [{'ga': s['ga'], 'bill': b['bill'], 'short': b['short'] or '', 'sponsor': earlier.chief(b.get('sponsors_raw')), 'stage': b['stage'],
+                    'pa': b['pa'] or '', 'refs': refs.get((int(s['ga']), b['bill']), ''), 'text': b['synopsis'] or ''} for s in live for b in s['bills'].values()]
+        found = earlier.find(current, past)
+        for s in live:
+            hit = [h for (g, _), h in found.items() if g == int(s['ga'])]
+            rep.note(ds, f'{s["ga"]}th GA: {len(hit):,} of {len(s["bills"]):,} bills resemble one from an earlier session, {sum(any(x[2] for x in h) for h in hit):,} of them almost word for word.')
+        return found, earlier.later(found, {int(s['ga']) for s in live})
+    except Exception as e:  # noqa: BLE001 - optional; never block publishing over it
+        rep.warn(ds, f'Could not compare bills with past sessions: {type(e).__name__}: {e}. The bill pages leave the section out.')
+        return {}, {}
+
+
 def load_slips(ga, bills, rep, ds):
     """{bill key: who supported and opposed it} from the witness slips collected for the session (pipeline/slips.py)."""
     try:
@@ -1439,6 +1468,8 @@ def write_site(cfg, codebook, sessions, people, links, sots, tt, rep, profiles=N
             b['veto'] = 1 if b['veto'] else 0
     rows = [[k] + [b[c] for c in cols[1:]] for s in sessions for k, b in sorted(s['bills'].items(), key=lambda kv: (kv[1]['intro'] or '', kv[0]))]
     files['bills'] = dump(d / 'bills' / 'summary.json', {'cols': cols, 'rows': rows})
+    found, after = find_earlier(sessions, rep)
+    early_slices = {}
     slip_slices = {}   # which slices have witness slips, so a bill page asks only for a file that exists
     for s in sessions:
         ga = s['ga']
@@ -1465,6 +1496,14 @@ def write_site(cfg, codebook, sessions, people, links, sots, tt, rep, profiles=N
                 shutil.copytree(old_days / 'day', d / 'bills' / str(ga) / 'day', dirs_exist_ok=True)
                 shutil.copyfile(old_days / 'days.json', d / 'bills' / str(ga) / 'days.json')
                 files[f'days-{ga}'] = hashlib.sha1((old_days / 'days.json').read_bytes()).hexdigest()[:10]
+        parts = defaultdict(dict)
+        for k, b in s['bills'].items():
+            e, l = found.get((int(ga), b['bill'])), after.get((int(ga), b['bill']))
+            if e or l:
+                parts[bill_slice(b)][k] = {**({'e': e} if e else {}), **({'l': l} if l else {})}
+        if parts:
+            files[f'earlier-{ga}'] = hashlib.sha1(''.join(dump(d / 'bills' / str(ga) / 'e' / f'{n}.json', p) for n, p in sorted(parts.items())).encode()).hexdigest()[:10]
+            early_slices[str(ga)] = sorted(parts)
         if s.get('slips'):
             parts = defaultdict(dict)
             for k, v in s['slips'].items():
@@ -1500,7 +1539,7 @@ def write_site(cfg, codebook, sessions, people, links, sots, tt, rep, profiles=N
         'sessions': [{'ga': s['ga'], 'years': s['years'], 'bills': len(s['bills']), 'coded': sum(1 for b in s['bills'].values() if b['sub'] is not None),
                       **({'upcoming': True, 'starts': s.get('starts', '')} if s.get('upcoming') else {})} for s in sessions],
         'counts': {'sots': len(sots), 'tt': len(tt), 'people': len(people)},
-        'changes': rep.changes, 'v': files, 'slice': SLICE, 'slips': slip_slices,
+        'changes': rep.changes, 'v': files, 'slice': SLICE, 'slips': slip_slices, 'earlier': early_slices,
         **({'goatcounter': cfg['analytics']['goatcounter'].strip()} if cfg.get('analytics', {}).get('goatcounter', '').strip() else {}),
     }
     dump(d / 'manifest.json', manifest)

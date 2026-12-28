@@ -11,7 +11,7 @@ use that repository rather than ilga.gov. The repository is refreshed nightly.
 
 For each session it writes, in the session's `actions` folder (in Dropbox, next to the coding files):
     bill_actions.csv   bill, seq, date (YYYY-MM-DD), chamber, action: one row per action, in the order ILGA lists them
-    bill_status.csv    bill, shortdesc, sponsors, synopsis: one row per bill
+    bill_status.csv    bill, shortdesc, sponsors, synopsis, refs (sections of law in the bill as introduced): one row per bill
     listing.json       when each bill's file last changed, so the next run downloads only bills that changed
 The build uses these to bring the scraped bill file up to date (latest actions, sponsors, synopses and stages, and bills
 introduced since the scrape) and to make the day-by-day session replay.
@@ -29,7 +29,7 @@ DATA = Path(os.environ.get('IL_AGENDAS_DATA') or ROOT).expanduser().resolve()
 UA = 'Mozilla/5.0 (Illinois Policy Agendas Project (IPAP) bill status collector; research website)'
 REPO = 'https://ftp.ilga.gov/legislation/{ga}/BillStatus/XML/'
 COLS = ['bill', 'seq', 'date', 'chamber', 'action']
-STATUS_COLS = ['bill', 'shortdesc', 'sponsors', 'synopsis']
+STATUS_COLS = ['bill', 'shortdesc', 'sponsors', 'synopsis', 'refs']
 # a line of the folder listing: "  8/16/2025  12:22 AM   5123 <A HREF="/legislation/104/BillStatus/XML/10400HB0022.xml">"
 LISTED = re.compile(r'(\d{1,2}/\d{1,2}/\d{4})\s+(\d{1,2}:\d{2}\s*[AP]M)\s+\d+\s+<A HREF="([^"]+/(\d{3})00([A-Z]+)0*(\d+)\.xml)"', re.I)
 ACTION = re.compile(r'<statusdate>(.*?)</statusdate>\s*<chamber>(.*?)</chamber>\s*<action>(.*?)</action>', re.S | re.I)
@@ -71,8 +71,9 @@ def status_of(xml):
     one = lambda tag: clean((re.search(rf'<{tag}>(.*?)</{tag}>', xml, re.S | re.I) or [None, ''])[1])
     syn = re.search(r'<synopsis>(.*?)</synopsis>', xml, re.S | re.I)
     texts = [clean(t) for t in re.findall(r'<SynopsisText>(.*?)</SynopsisText>', syn.group(1) if syn else '', re.S | re.I)]
+    refs = re.findall(r'<reference>(.*?)</reference>', re.split(r'</SynopsisText>', syn.group(1), maxsplit=1, flags=re.I)[0] if syn else '', re.S | re.I)
     m = re.search(r'<actions>(.*?)</actions>', xml, re.S | re.I)
-    return {'shortdesc': one('shortdesc'), 'sponsors': one('sponsors'), 'synopsis': '; '.join(t for t in texts if t),
+    return {'shortdesc': one('shortdesc'), 'sponsors': one('sponsors'), 'synopsis': '; '.join(t for t in texts if t), 'refs': '; '.join(dict.fromkeys(filter(None, map(clean, refs)))),
             'actions': [(iso(d), clean(c), clean(a)) for d, c, a in ACTION.findall(m.group(1) if m else '')]}
 
 

@@ -122,6 +122,8 @@ td:has(> a.rl) > .muted{margin-top:4px}
 .slipbar{display:flex;height:12px;gap:2px;margin:2px 0 12px} .slipbar i{display:block;min-width:0} .slipbar .s{background:var(--s-bills)} .slipbar .o{background:var(--s-sots)}
 .slips{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px 28px} .slip h3{font-size:14px;margin:0 0 4px;padding-left:10px;border-left:4px solid var(--s-bills)} .slip.o h3{border-color:var(--s-sots)} .slip p{margin:6px 0 0;font-size:12.5px}
 .slip ul{list-style:none;margin:0;padding:0} .slip li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13.5px;overflow-wrap:anywhere} .slip summary,.slip-v summary{cursor:pointer;font-size:13px;padding:6px 0;color:var(--ink-2)} .slip-n{margin:10px 0 0;font-size:12.5px}
+.ev{margin:0 0 12px} .ev h3{font-size:14px;margin:0 0 2px} .ev h3 .muted{font-weight:400;font-size:12.5px} .ev-s{margin:0 0 12px;font-size:14.5px} .ev-n{margin:6px 0 0;font-size:12.5px}
+.ev ul{list-style:none;margin:0;padding:0} .ev li{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px} .ev li .muted{font-size:12.5px;margin-top:2px} .ev li .chip{flex:none} .ev li a{display:inline-block;padding:2px 0} .ev summary,.ev-m>summary{cursor:pointer;font-size:13px;padding:6px 0;color:var(--ink-2)}
 #view:has(> .loading){min-height:100vh}   /* keeps the footer from jumping when the page arrives */
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:6px;font-size:13.5px;z-index:20}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;display:flex;flex-direction:column;gap:10px;min-width:0}
@@ -977,10 +979,11 @@ let YMAX = 9999;   // the newest year in the data, once it is loaded
 const billSlice = r => r.x.type + Math.floor(+r.x.bill.split(' ')[1] / (MAN?.slice || 500));
 const SLICE_ACTS = {};
 const loadActsFor = r => SLICE_ACTS[`${r.x.ga}/${billSlice(r)}`] ||= get(`bills/${r.x.ga}/a/${billSlice(r)}`);
-const vkey = f => ({'bills/summary':'bills', thinktanks:'tt'})[f] || f.replace(/^bills\/(\d+)\/w\/\w+$/,'slips-$1').replace(/^bills\/(\d+)\/[ad]\/\w+$/,'slices-$1').replace(/^bills\/(\d+)\/day\/[\d-]+$/,'days-$1').replace(/^bills\/(\d+)\/(\w+)$/,'$2-$1');
+const vkey = f => ({'bills/summary':'bills', thinktanks:'tt'})[f] || f.replace(/^bills\/(\d+)\/w\/\w+$/,'slips-$1').replace(/^bills\/(\d+)\/e\/\w+$/,'earlier-$1').replace(/^bills\/(\d+)\/[ad]\/\w+$/,'slices-$1').replace(/^bills\/(\d+)\/day\/[\d-]+$/,'days-$1').replace(/^bills\/(\d+)\/(\w+)$/,'$2-$1');
 const get = f => { const e = EARLY[f]; if (e){ delete EARLY[f]; return e.catch(()=>getNow(f)); } return getNow(f); };
 const getNow = f => fetch('data/'+f+'.json?v='+(MAN?.v?.[vkey(f)] || '')).then(r=>{ if (!r.ok) throw new Error(f); return r.json(); });
-const gaName = ga => `${ga}th General Assembly`;
+const ord = n => n + (n%100 > 10 && n%100 < 14 ? 'th' : ({1:'st', 2:'nd', 3:'rd'})[n%10] || 'th');
+const gaName = ga => `${ord(+ga)} General Assembly`;
 const gaYears = ga => ALL_SESSIONS.find(s=>s.ga===ga)?.years || '';
 const isUpcoming = ga => !!ALL_SESSIONS.find(s=>s.ga===ga && s.upcoming);
 async function load(){
@@ -2495,6 +2498,32 @@ async function progDates(r){
   if ((r.x.stage||1) === 4 && !r.x.veto && sent){ last.classList.add('wait'); $('.pd', last).textContent = `Sent to the governor ${fd(sent)}`; }
 }
 
+/* bills of other General Assemblies whose summary says nearly the same thing (pipeline/earlier.py): one block per assembly.
+   Rows are [ga, bill, near, short title, sponsor, stage, public act]; assemblies on the site link to their own bill pages. */
+let BYK; const BYKEY = () => BYK ||= new Map(BYDS.bills.map(r=>[r.key, r]));
+function earlierSection(r, el){
+  const box = el.closest('section'); box.hidden = true;
+  const END = ['', 'Did not get out of committee', 'Approved in committee, did not pass', 'Passed one chamber', 'Passed both chambers, not enacted'];
+  get(`bills/${r.x.ga}/e/${billSlice(r)}`).then(D=>{ const d = D[r.key]; if (!d || !el.isConnected) return;
+    const first = ga => 2003 + 2*(ga - 93), span = ga => `${first(ga)}–${first(ga)+1}`, e = d.e || [], gas = [...new Set(e.map(x=>x[0]))];
+    const row = ([ga, bill, near, short, sponsor, stage, pa])=>{ const id = `${ga}-${bill.replace(' ','')}`, here = BYKEY().get(id), [t, n] = bill.split(' ');
+      const url = here ? href(here) : `https://ilga.gov/ftp/legislation/${ga}/BillStatus/HTML/${String(ga).padStart(3,'0')}00${t}${n.padStart(4,'0')}.html`;
+      const st = here ? here.x.stage||1 : stage, act = here ? here.x.pa : pa, live = here && here.x.ga === LATEST;
+      return `<li><div><a href="${esc(url)}"${here ? '' : ' target="_blank" rel="noopener"'}><span class="mono">${esc(bill)}</span> ${esc(here ? here.x.short : billTitle(short) || 'No short title')}${here ? '' : ' ↗'}</a>
+          <div class="muted">${[here && chiefOf(here)?.title || sponsor, st===5 ? '' : live ? STAGES[st-1] : END[st]].filter(Boolean).map(esc).join(' · ')}${st===5 ? `${here && chiefOf(here) || sponsor ? ' · ' : ''}<b>Became law</b>${act ? ` (Public Act ${esc(act)})` : ''}` : ''}</div></div>
+        <span class="chip">${near ? 'Nearly the same' : 'Similar'}</span></li>`; };
+    const block = (ga, rows, more) => `<div class="ev"><h3>${gaName(ga)} <span class="muted">${span(ga)}</span></h3><ul>${rows.slice(0,3).map(row).join('')}</ul>${rows.length>3 ? `<details><summary>${pl(rows.length-3, 'more bill')} from this assembly</summary><ul>${rows.slice(3).map(row).join('')}</ul></details>` : ''}</div>`;
+    const of = (list, ga) => list.filter(x=>x[0]===ga), near = e.filter(x=>x[2]), law = e.filter(x=>x[5]===5), lgas = [...new Set((d.l||[]).map(x=>x[0]))];
+    const blocks = gas.map(ga=>block(ga, of(e, ga)));
+    box.hidden = false;
+    $('.sec-t', box).textContent = e.length && lgas.length ? 'Earlier and later versions' : e.length ? 'Earlier versions' : 'Later versions';
+    el.innerHTML = `${lgas.length ? `${e.length ? '<p class="ev-s"><b>It came back.</b> Bills like this one were introduced again later:</p>' : ''}${lgas.map(ga=>block(ga, of(d.l, ga))).join('')}${e.length ? '<p class="ev-s"><b>Before this one</b></p>' : ''}` : ''}
+      ${e.length ? `<p class="ev-s">${near.length ? 'Nearly the same bill' : 'A similar bill'} was introduced in ${(gs=>gs.length===1 ? `the ${gaName(gs[0])} (${span(gs[0])})` : `${gs.length} earlier General Assemblies, first in ${first(Math.min(...gs))}–${first(Math.min(...gs))+1}`)(near.length ? [...new Set(near.map(x=>x[0]))] : gas)}.${law.length ? ` ${law.length===1 ? 'One of the bills below' : `${law.length} of the bills below`} became law.` : ''}</p>` : ''}
+      ${blocks.slice(0,3).join('')}${blocks.length>3 ? `<details class="ev-m"><summary>${pl(blocks.length-3, 'more assembly', 'more assemblies')}</summary>${blocks.slice(3).join('')}</details>` : ''}
+      <p class="muted ev-n">Found by comparing ILGA's summaries of bills as introduced, back to 2003. The bills' full texts may differ, and versions with a reworded summary can be missed. Placeholder and appropriations bills are left out.</p>`;
+  }).catch(()=>{});   // optional: the rest of the page stands without it
+}
+
 /* witness slips filed for the bill's committee hearings, by organization; people who filed for themselves are only counted
    (pipeline/slips.py). A bill whose slips have not been collected has no section. */
 function slipsSection(r, el){
@@ -2531,6 +2560,7 @@ SECTIONS.bill.push(
         $('#st-all', el)?.addEventListener('click', e=>{ const ol = $('#st-ol', el), all = ol.classList.toggle('keyonly') === false; e.target.setAttribute('aria-expanded', all);
           e.target.textContent = all ? 'Show key steps only' : `Show all ${steps.length + 1} steps`; $('#st-n', el).textContent = all ? `All ${steps.length + 1} steps` : `${steps.length - minor + 1} key steps of ${steps.length + 1}`; }); })
       .catch(()=>{ el.innerHTML = '<p class="muted" style="margin:0">The history file did not load. Reload the page to try again.</p>'; }); } },
+  { id:'earlier', title:'Earlier versions', show: r=>!!MAN.earlier?.[r.x.ga]?.includes(billSlice(r)), render: earlierSection },
   { id:'slips', title:'Who supported and opposed it', show: r=>!!MAN.slips?.[r.x.ga]?.includes(billSlice(r)), render: slipsSection },
   { id:'related', title:'Related records', render(r, el){ crossSection(r, el); } },
   { id:'facts', title:'At a glance', side:true, render(r, el){ const x=r.x;
