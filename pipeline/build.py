@@ -1328,10 +1328,40 @@ def build_legislators(cfg, rep):
     return rows, copies
 
 
+SLICE = 100   # bill numbers per slice; the manifest tells the website
+
+
 def bill_slice(b):
-    """Which slice file a bill's synopsis and history are in: its type and number in blocks of 500, e.g. HB3 for HB 1500-1999.
+    """Which slice file a bill's synopsis and history are in: its type and number in blocks of SLICE, e.g. HB15 for HB 1500-1599.
     The website computes the same name (billSlice in site/index.html)."""
-    return f"{b['type']}{int(b['bill'].split()[1]) // 500}"
+    return f"{b['type']}{int(b['bill'].split()[1]) // SLICE}"
+
+
+def write_slices(d, ga, bills, syn, acts):
+    """Synopses (d/) and histories (a/) in slices, so a bill page loads only its own. Returns their version."""
+    slices = defaultdict(list)
+    for k, b in bills.items():
+        slices[bill_slice(b)].append(k)
+    hashes = []
+    for name, keys in sorted(slices.items()):
+        hashes.append(dump(d / 'bills' / str(ga) / 'd' / f'{name}.json', {k: syn[k] for k in keys}))
+        hashes.append(dump(d / 'bills' / str(ga) / 'a' / f'{name}.json', {k: acts[k] for k in keys}))
+    return hashlib.sha1(''.join(hashes).encode()).hexdigest()[:10]
+
+
+SOTS_COLS = ['id', 'governor', 'year', 'text', 'sub']
+TT_COLS = ['id', 'org', 'date', 'year', 'title', 'abstract', 'url', 'pdf', 'sub', 'links']
+
+
+def write_light(d, sots, tt):
+    """Speeches and reports for the website's first load: everything but the sentences and abstracts, which are most of the
+    size and which most pages never show (words.json has them, by id). sots.json and thinktanks.json stay complete."""
+    def light(cols, rows, drop):
+        keep = [i for i, c in enumerate(cols) if c != drop]
+        return {'cols': [cols[i] for i in keep], 'rows': [[r[i] for i in keep] for r in rows]}
+    return {'sots_light': dump(d / 'sots_light.json', light(SOTS_COLS, sots, 'text')),
+            'tt_light': dump(d / 'tt_light.json', light(TT_COLS, tt, 'abstract')),
+            'words': dump(d / 'words.json', {'sots': {r[0]: r[3] for r in sots}, 'tt': {r[0]: r[5] for r in tt if r[5]}})}
 
 
 # the history lines the committee pages read: arrivals in the other chamber, committee assignments and approvals
@@ -1399,19 +1429,12 @@ def write_site(cfg, codebook, sessions, people, links, sots, tt, rep, profiles=N
         ga = s['ga']
         if s.get('upcoming'):
             continue  # nothing to publish until the session has bills
-        # synopses: one file for full-text search, and slices of ~500 bill numbers so a bill page loads only its own;
+        # synopses: one file for full-text search, and slices of 100 bill numbers so a bill page loads only its own;
         # histories: slices for bill pages, plus just the committee lines for the committee pages
         syn = {k: b['synopsis'] for k, b in s['bills'].items()}
         acts = {k: parse_actions(b['actions_raw'], b['last_action']) for k, b in s['bills'].items()}
         files[f'details-{ga}'] = dump(d / 'bills' / str(ga) / 'details.json', syn)
-        slices = defaultdict(list)
-        for k, b in s['bills'].items():
-            slices[bill_slice(b)].append(k)
-        hashes = []
-        for name, keys in sorted(slices.items()):
-            hashes.append(dump(d / 'bills' / str(ga) / 'd' / f'{name}.json', {k: syn[k] for k in keys}))
-            hashes.append(dump(d / 'bills' / str(ga) / 'a' / f'{name}.json', {k: acts[k] for k in keys}))
-        files[f'slices-{ga}'] = hashlib.sha1(''.join(hashes).encode()).hexdigest()[:10]
+        files[f'slices-{ga}'] = write_slices(d, ga, s['bills'], syn, acts)
         files[f'cmacts-{ga}'] = dump(d / 'bills' / str(ga) / 'cmacts.json', {k: [x for x in v if CM_LINE.match(x if isinstance(x, str) else x[0])] for k, v in acts.items()})
         files[f'sponsors-{ga}'] = dump(d / 'bills' / str(ga) / 'sponsors.json', {k: links.get(k, []) for k in s['bills']})
         if s.get('dated'):
@@ -1428,7 +1451,7 @@ def write_site(cfg, codebook, sessions, people, links, sots, tt, rep, profiles=N
                 shutil.copyfile(old_days / 'days.json', d / 'bills' / str(ga) / 'days.json')
                 files[f'days-{ga}'] = hashlib.sha1((old_days / 'days.json').read_bytes()).hexdigest()[:10]
     files['people'] = dump(d / 'people.json', {'people': people})
-    files['sots'] = dump(d / 'sots.json', {'cols': ['id', 'governor', 'year', 'text', 'sub'], 'rows': sots})
+    files['sots'] = dump(d / 'sots.json', {'cols': SOTS_COLS, 'rows': sots})
     for src, dest in logo_copies:
         (d / dest).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(src, d / dest)
@@ -1449,13 +1472,14 @@ def write_site(cfg, codebook, sessions, people, links, sots, tt, rep, profiles=N
         if doc:
             files['codebook_doc'] = dump(d / 'codebook_doc.json', doc)
         files['home'] = dump(d / 'home.json', home)
-    files['tt'] = dump(d / 'thinktanks.json', {'cols': ['id', 'org', 'date', 'year', 'title', 'abstract', 'url', 'pdf', 'sub', 'links'], 'rows': tt})
+    files['tt'] = dump(d / 'thinktanks.json', {'cols': TT_COLS, 'rows': tt})
+    files.update(write_light(d, sots, tt))
     manifest = {
         'title': cfg.get('title', ''), 'updated': dt.datetime.now().strftime('%Y-%m-%d %H:%M'),
         'sessions': [{'ga': s['ga'], 'years': s['years'], 'bills': len(s['bills']), 'coded': sum(1 for b in s['bills'].values() if b['sub'] is not None),
                       **({'upcoming': True, 'starts': s.get('starts', '')} if s.get('upcoming') else {})} for s in sessions],
         'counts': {'sots': len(sots), 'tt': len(tt), 'people': len(people)},
-        'changes': rep.changes, 'v': files,
+        'changes': rep.changes, 'v': files, 'slice': SLICE,
         **({'goatcounter': cfg['analytics']['goatcounter'].strip()} if cfg.get('analytics', {}).get('goatcounter', '').strip() else {}),
     }
     dump(d / 'manifest.json', manifest)
