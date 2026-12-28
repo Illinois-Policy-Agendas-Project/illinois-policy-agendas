@@ -650,7 +650,7 @@ def write_coding_queue(cfg, codebook, sessions, path):
     if doc.exists():
         out['rules'] = {str(sb['code']): sb.get('rule', '') for m in json.loads(doc.read_text(encoding='utf-8')).get('majors', []) for sb in m.get('subs', [])}
     # codes new bills can take from earlier sessions; not from a bill an amendment rewrote, whose code is for the new content
-    above = cfg.get('coding_sheet', {}).get('carry_over', 100)
+    least = cfg.get('coding_sheet', {}).get('carry_over', 101)   # 101: never
     coded = {(int(s['ga']), b['bill']): b['sub'] for s in sessions for b in s['bills'].values() if b['sub'] is not None and not rewrites(b['synopsis'])[0]}
     for s in sessions:
         if s.get('upcoming'):
@@ -668,7 +668,7 @@ def write_coding_queue(cfg, codebook, sessions, path):
                             'short': b['short'], 'now': now, 'intro': b['intro'], 'sponsor': b['sponsors_raw'].split(',')[0].strip(),
                             'url': url}
             if b['sub'] is None and not n:
-                q[b['bill']]['carry'] = earlier.carry(s.get('earlier', {}).get(b['bill'], []), coded, above)
+                q[b['bill']]['carry'] = earlier.carry(s.get('earlier', {}).get(b['bill'], []), coded, least)
         out['sessions'][str(s['ga'])] = q
         out['laws'][str(s['ga'])] = laws
     path.write_text(json.dumps(out))

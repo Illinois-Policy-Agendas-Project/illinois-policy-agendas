@@ -129,12 +129,12 @@ def find(current, past, each=4):
     return out
 
 
-def carry(hits, coded, above):
-    """The code a new bill takes from an earlier version: that of the version sharing the most wording, if more than
-    `above` percent; between equals, the newest session's. hits: rows of find(); coded: {(ga, bill): code}.
+def carry(hits, coded, least):
+    """The code a new bill takes from an earlier version: that of the version sharing the most wording, if at least
+    `least` percent; between equals, the newest session's. hits: rows of find(); coded: {(ga, bill): code}.
     Returns {'code', 'from', 'pct', 'others': [versions over the cutoff with another code]}, or None, also when equally
     close versions of one session have different codes."""
-    c = sorted(((h[7], h[0], h[1], coded[(h[0], h[1])]) for h in hits if h[7] > above and coded.get((h[0], h[1])) is not None), reverse=True)
+    c = sorted(((h[7], h[0], h[1], coded[(h[0], h[1])]) for h in hits if h[7] >= least and coded.get((h[0], h[1])) is not None), reverse=True)
     if not c or len({x[3] for x in c if x[:2] == c[0][:2]}) > 1:
         return None
     pct, ga, bill, code = c[0]
