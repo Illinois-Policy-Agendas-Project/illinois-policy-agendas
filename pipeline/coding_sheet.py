@@ -139,8 +139,10 @@ class Sheets:
         return self.call('GET', f'/values/{urllib.parse.quote(rng)}', query={'valueRenderOption': 'FORMATTED_VALUE'}).get('values', [])
 
     def append(self, rng, rows):
+        # OVERWRITE fills the empty rows below the table, which have the drop-downs; inserted rows would copy the row above,
+        # which in a new tab is the header
         return self.call('POST', f'/values/{urllib.parse.quote(rng)}:append', {'values': rows},
-                         {'valueInputOption': 'USER_ENTERED', 'insertDataOption': 'INSERT_ROWS'})
+                         {'valueInputOption': 'USER_ENTERED', 'insertDataOption': 'OVERWRITE'})
 
     def write(self, data):
         """data: [(A1 range, [[values]])]"""
