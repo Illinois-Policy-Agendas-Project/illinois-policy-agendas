@@ -1567,6 +1567,9 @@ const govOfName = name => governors().find(g=>g.name===name);
 const govHref = name => { const g = govOfName(name); return g ? `#governor-${g.slug}` : '#speeches'; };
 const govYears = g => g.years.length > 1 ? `${g.years[0]}–${g.years[g.years.length-1]}` : String(g.years[0]);
 const sotsYears = () => { const y = byDs('sots').map(r=>r.year); return range(Math.min(...y), Math.max(...y)); };
+/* a new address is on the site before it has codes: whether any of these sentences is coded, and the coded addresses' years */
+const isCoded = sent => sent.some(r=>r.sub!=null);
+const codedYears = () => [...new Set(byDs('sots').filter(r=>r.sub!=null).map(r=>r.year))].sort((a,b)=>a-b);
 const yearSpan = ds => { const y = byDs(ds).map(r=>r.year).filter(Boolean); return `${Math.min(...y)}–${Math.max(...y)}`; };
 function speechData(){
   const all = byDs('sots'); const years = sotsYears(); const pol = all.filter(isPol);
@@ -1575,7 +1578,8 @@ function speechData(){
   const govOf = y => all.find(r=>r.year===y)?.x.governor || '';
   return {all, years, pol, tot, cell, share, govOf};
 }
-function drawSpeechStack({years, pol, tot, cell, share}){
+function drawSpeechStack({years: every, pol, tot, cell, share}){
+  const years = every.filter(y=>tot.get(y));   // an address without codes has no shares
   const ranked = [...count(pol, r=>r.major)].sort((a,b)=>b[1]-a[1]).map(d=>d[0]);
   const shown = SP.allTopics ? ranked : ranked.slice(0, 8), rest = ranked.filter(m=>!shown.includes(m));
   if (SP.focus!=null && SP.focus!=='other' && !shown.includes(SP.focus)) SP.focus = null;
@@ -1586,7 +1590,7 @@ function drawSpeechStack({years, pol, tot, cell, share}){
     height: cw($('#s-stack')) < 480 ? 260 : 320, onSeg:(m,y)=>{ SP.major=m; nav('speech-'+y); }});
   $('#s-stkleg').innerHTML = keys.map(k=>`<button type="button" data-k="${k}" class="${SP.focus===k?'on':SP.focus!=null?'dim':''}" aria-pressed="${SP.focus===k}"><i style="background:${color(k)}"></i>${esc(label(k))}</button>`).join('');
   $$('#s-stkleg button').forEach(b=>b.addEventListener('click', ()=>{ const k = b.dataset.k==='other' ? 'other' : +b.dataset.k;
-    SP.focus = SP.focus===k ? null : k; drawSpeechStack({years, pol, tot, cell, share}); }));
+    SP.focus = SP.focus===k ? null : k; drawSpeechStack({years: every, pol, tot, cell, share}); }));
 }
 function renderSpeeches(){
   const {all, years, pol, tot, cell, share, govOf} = speechData();
@@ -1594,12 +1598,12 @@ function renderSpeeches(){
   const topM = [...count(pol,r=>r.major)].sort((a,b)=>b[1]-a[1])[0];
   $('#view').innerHTML = `
   <div class="phead"><div><div class="eyebrow">Dataset · ${yearSpan('sots')}</div><h1>State of the State speeches</h1>
-    <p>${fmt(new Set(all.map(r=>r.year)).size)} annual addresses by ${(n=>['no','one','two','three','four','five','six','seven','eight','nine'][n]||n)(new Set(all.map(r=>r.x.governor)).size)} governors, split into quasi-sentences. Each sentence carries one Policy Agendas subtopic. Open any address to read it in full with its topics marked.</p></div>
+    <p>${fmt(new Set(all.map(r=>r.year)).size)} annual addresses by ${(n=>['no','one','two','three','four','five','six','seven','eight','nine'][n]||n)(new Set(all.map(r=>r.x.governor)).size)} governors, split into quasi-sentences. Each sentence carries one Policy Agendas subtopic${(u=>u.length ? `; the ${u.join(' and ')} address${u.length>1?'es are':' is'} not yet coded` : '')(years.filter(y=>!codedYears().includes(y)))}. Open any address to read it in full with its topics marked.</p></div>
     <button class="btn primary dl" id="s-all">Download all ${fmt(all.length)} sentences (CSV)</button></div>
   <div class="kpis">
     <div class="kpi"><span class="l">Addresses</span><span class="v">${years.length}</span><span class="s">${yearSpan('sots').replace('–',' to ')}</span></div>
     <div class="kpi"><span class="l">Governors</span><span class="v">${new Set(all.map(r=>r.x.governor)).size}</span><span class="s">${(()=>{ const c = count([...new Set(all.map(r=>r.x.governor))].map(g=>GOV[all.find(r=>r.x.governor===g).year]?.party).filter(Boolean), p=>p); return [...c].map(([p,n])=>pl(n, p==='Democratic'?'Democrat':p==='Republican'?'Republican':p)).join(', ') || 'Blagojevich, Quinn, Rauner, Pritzker'; })()}</span></div>
-    <div class="kpi"><span class="l">Coded sentences</span><span class="v">${fmt(all.length)}</span><span class="s">${fmt(pol.length)} with policy content</span></div>
+    <div class="kpi"><span class="l">Coded sentences</span><span class="v">${fmt(all.filter(r=>r.sub!=null).length)}</span><span class="s">${fmt(pol.length)} with policy content</span></div>
     <div class="kpi"><span class="l">Most-mentioned topic</span><span class="v" style="font-size:19px;padding-block:4px">${esc(CB.majors[topM[0]])}</span><span class="s">${pct(topM[1]/pol.length)} of policy sentences</span></div>
   </div>
   <div class="panel" style="margin-bottom:16px"><div class="chead"><h2 class="hs">The governors</h2></div>
@@ -1614,7 +1618,7 @@ function renderSpeeches(){
     <div class="addrs" style="${spMajor()!=null ? `--mc:${shade(spMajor(),0,1)}` : ''}">${years.map(y=>{ const ss=all.filter(r=>r.year===y).sort((a,b)=>a.id-b.id); const M=spMajor(), n=M==null?ss.filter(isPol).length:ss.filter(r=>r.major===M).length;
       return `<a class="addr" href="#speech-${y}"><span class="yr">${y}</span><span class="gv">${esc(govLabel(govOf(y), y))}</span>
         <span class="mstrip">${ss.map(r=>M==null ? (isPol(r)?`<i style="background:${shade(r.major,0,1)}"></i>`:'<i></i>') : `<i class="${r.major===M?'on':''}"></i>`).join('')}</span>
-        <span class="muted num" style="font-size:12px">${fmt(ss.length)} sentences · ${M==null?`${fmt(n)} on policy`:`${fmt(n)} on ${esc(CB.majors[M].split(/,| and /)[0])}`}</span></a>`; }).join('')}</div></div>
+        <span class="muted num" style="font-size:12px">${fmt(ss.length)} sentences · ${!isCoded(ss)?'not yet coded':M==null?`${fmt(n)} on policy`:`${fmt(n)} on ${esc(CB.majors[M].split(/,| and /)[0])}`}</span></a>`; }).join('')}</div></div>
   <div class="panel" style="margin-bottom:16px"><div class="chead"><h2 class="hs">Share of attention by topic</h2><span class="muted" style="font-size:12px">Each column is one address: its policy sentences split by major topic. Click a topic below to bring it to the baseline.</span></div>
     <div class="fbar" style="margin:8px 0 10px;justify-content:flex-start"><label class="ink2" for="s-stk" style="font-size:13px">Show</label><select id="s-stk"><option value="top" ${SP.allTopics?'':'selected'}>8 largest topics and other</option><option value="all" ${SP.allTopics?'selected':''}>All topics</option></select></div>
     <div id="s-stack"></div><div class="stk-leg" id="s-stkleg" role="group" aria-label="Topics"></div></div>`;
@@ -2601,33 +2605,36 @@ SECTIONS.speech.push(
         <div class="strip" id="rd-strip" role="img" aria-label="Sentence map: one mark per sentence, highlighted where the topic appears"></div>
         <div class="muted" style="font-size:12px;margin-top:-4px">One tick per sentence, in speaking order. Marked ticks are in the chosen topic. Click a tick or a sentence to select it; with the keyboard, Tab into the text, move with the arrow keys and press Enter.</div>
         <div class="speech" id="rd-text" role="group" aria-label="Full text. Arrow keys move between sentences; Enter selects one."></div>`;
+      if (!isCoded(s.sent)) [$('.fbar', el), $('#rd-strip'), $('#rd-strip').nextElementSibling].forEach(e=>e.hidden = true);   // nothing to mark yet
       $('#rd-text').addEventListener('keydown', e=>{ const cur = e.target.closest('span[data-id]'); if (!cur) return;
         const all = $$('#rd-text span[data-id]'), i = all.indexOf(cur);
         const to = {ArrowDown:i+1, ArrowRight:i+1, ArrowUp:i-1, ArrowLeft:i-1, Home:0, End:all.length-1}[e.key];
         if (to != null){ e.preventDefault(); const nx = all[Math.max(0, Math.min(all.length-1, to))]; cur.tabIndex = -1; nx.tabIndex = 0; nx.focus(); return; }
         if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); selectSentence(s, +cur.dataset.id, false); } });
       const draw = ()=>{ const hit = r => spMajor()!=null && r.major===spMajor(); const pol = s.sent.filter(isPol).length, n = s.sent.filter(hit).length;
-        $('#rd-meta').innerHTML = `${fmt(s.sent.length)} sentences, ${fmt(pol)} with policy content.` + (spMajor()!=null ? ` <b style="color:var(--ink)">${fmt(n)}</b> on ${esc(CB.majors[spMajor()])} (${pct(n/Math.max(1,pol))} of policy sentences).` : '');
+        $('#rd-meta').innerHTML = !isCoded(s.sent) ? `${fmt(s.sent.length)} sentences. This address is not yet coded, so its topics can't be marked.` : `${fmt(s.sent.length)} sentences, ${fmt(pol)} with policy content.` + (spMajor()!=null ? ` <b style="color:var(--ink)">${fmt(n)}</b> on ${esc(CB.majors[spMajor()])} (${pct(n/Math.max(1,pol))} of policy sentences).` : '');
         const mc = spMajor()!=null ? shade(spMajor(), 0, 1) : ''; ['#rd-text','#rd-strip'].forEach(q=>$(q).style.setProperty('--mc', mc || null));
         $('#rd-strip').innerHTML = s.sent.map(r=>`<i data-id="${r.id}" class="${hit(r)?'on':r.sub===NOPOL?'np':''}"></i>`).join('');
-        let html='<p>'; s.sent.forEach((r,i)=>{ if (i && i%5===0) html+='</p><p>'; html += `<span id="sn-${r.id}" data-id="${r.id}" tabindex="${(s.sid ?? s.sent[0].id)===r.id ? 0 : -1}"${isPol(r) ? ` style="--sc:${shade(r.major,0,1)}"` : ''} class="${hit(r)?'on':r.sub===NOPOL?'np':''} ${s.sid===r.id?'sel':''}">${esc(r.text)}${SP.codes||hit(r)?`<sup>${r.sub===NOPOL?'−555':r.sub}</sup>`:''}</span> `; }); $('#rd-text').innerHTML = html+'</p>';
+        let html='<p>'; s.sent.forEach((r,i)=>{ if (i && i%5===0) html+='</p><p>'; html += `<span id="sn-${r.id}" data-id="${r.id}" tabindex="${(s.sid ?? s.sent[0].id)===r.id ? 0 : -1}"${isPol(r) ? ` style="--sc:${shade(r.major,0,1)}"` : ''} class="${hit(r)?'on':r.sub===NOPOL?'np':''} ${s.sid===r.id?'sel':''}">${esc(r.text)}${r.sub!=null && (SP.codes||hit(r))?`<sup>${r.sub===NOPOL?'−555':r.sub}</sup>`:''}</span> `; }); $('#rd-text').innerHTML = html+'</p>';
         const byId = new Map(s.sent.map(r=>[r.id,r]));
-        $$('#rd-text span, #rd-strip i').forEach(e=>{ const r=byId.get(+e.dataset.id); bindTip(e, ()=>`<div class="t">${subChip(r.sub)}</div><div class="muted">${esc(majorName(r.major))}</div>`); e.addEventListener('click', ()=>selectSentence(s, r.id, true)); }); };
+        $$('#rd-text span, #rd-strip i').forEach(e=>{ const r=byId.get(+e.dataset.id); if (r.sub!=null) bindTip(e, ()=>`<div class="t">${subChip(r.sub)}</div><div class="muted">${esc(majorName(r.major))}</div>`); e.addEventListener('click', ()=>selectSentence(s, r.id, true)); }); };
       $('#rd-m').addEventListener('change', e=>{ SP.major = e.target.value===''?null:+e.target.value; draw(); drawProfile(s); });
       $('#rd-c').addEventListener('change', e=>{ SP.codes = e.target.checked; draw(); });
       draw();
       if (s.sid) setTimeout(()=>selectSentence(s, s.sid, true), 80);
     } },
   { id:'facts', title:'At a glance', side:true, render(s, el){ const words = s.sent.reduce((a,r)=>a+r.text.split(/\s+/).length,0);
-      el.innerHTML = factList([['Governor',`<a href="${govHref(s.gov)}">${esc(s.gov)}</a>`], GOV[s.year]?.party && ['Party', esc(GOV[s.year].party)], ['Year',s.year],['Sentences',fmt(s.sent.length)],['With policy content',fmt(s.sent.filter(isPol).length)],['Words',fmt(words)]]); } },
+      el.innerHTML = factList([['Governor',`<a href="${govHref(s.gov)}">${esc(s.gov)}</a>`], GOV[s.year]?.party && ['Party', esc(GOV[s.year].party)], ['Year',s.year],['Sentences',fmt(s.sent.length)],['With policy content',isCoded(s.sent) ? fmt(s.sent.filter(isPol).length) : 'Not yet coded'],['Words',fmt(words)]]); } },
   { id:'sentence', title:'Selected sentence', side:true, render(s, el){ el.innerHTML = '<p class="muted" style="margin:0;font-size:13.5px">Click any sentence to see its coding, copy a link to it, or find other governors on the same subtopic.</p>'; } },
-  { id:'profile', title:'Topics in this address', side:true, render(s, el){ el.innerHTML = '<div id="pf"></div><p class="muted" style="margin:0;font-size:12px">Share of policy sentences. Click a topic to mark it in the text.</p>'; drawProfile(s); } }
+  { id:'profile', title:'Topics in this address', side:true, render(s, el){ if (!isCoded(s.sent)){ el.innerHTML = '<p class="muted" style="margin:0;font-size:13.5px">This address is not yet coded. Its topics will show here once it is.</p>'; return; }
+      el.innerHTML = '<div id="pf"></div><p class="muted" style="margin:0;font-size:12px">Share of policy sentences. Click a topic to mark it in the text.</p>'; drawProfile(s); } }
 );
 function drawProfile(s){
+  if (!$('#pf')) return;
   const pol = s.sent.filter(isPol), c = count(pol, r=>r.major); const all = byDs('sots').filter(isPol), ca = count(all, r=>r.major);
   hbars($('#pf'), [...c].sort((a,b)=>b[1]-a[1]).slice(0,10).map(([m,v])=>({label:CB.majors[m], code:m, value:v/pol.length, color:'--s-sots', on:SP.major===m,
     segs: subSegs(pol, m, 1/pol.length, (c,n)=>`<div class="r"><span>This address</span><b class="num">${pct(n/pol.length)} (${fmt(n)})</b></div>`),
-    tip:`<div class="r"><span>This address</span><b class="num">${pct(v/pol.length)}</b></div><div class="r"><span>All 21 addresses</span><b class="num">${pct((ca.get(m)||0)/all.length)}</b></div>`,
+    tip:`<div class="r"><span>This address</span><b class="num">${pct(v/pol.length)}</b></div><div class="r"><span>All ${codedYears().length} coded addresses</span><b class="num">${pct((ca.get(m)||0)/all.length)}</b></div>`,
     onclick:()=>{ SP.major = SP.major===m?null:m; $('#rd-m').value = SP.major??''; $('#rd-m').dispatchEvent(new Event('change')); }})), {labelW:150, rowH:22, valFmt:v=>pct(v,0)});
 }
 function selectSentence(s, id, scroll){
@@ -3074,12 +3081,12 @@ SECTIONS.governor.push(
   { id:'gv-kpis', title:'', render(g, el){ const pol = g.sent.filter(isPol), all = byDs('sots').filter(isPol), me = majorShares(g.sent), top = MAJORS().filter(m=>me.get(m)>0).sort((a,b)=>me.get(b)-me.get(a))[0];
       el.innerHTML = `<div class="kpis" style="margin:0">
         <div class="kpi"><span class="l">Addresses</span><span class="v">${g.years.length}</span><span class="s">${govYears(g)}</span></div>
-        <div class="kpi"><span class="l">Coded sentences</span><span class="v">${fmt(g.sent.length)}</span><span class="s">${fmt(pol.length)} with policy content</span></div>
+        <div class="kpi"><span class="l">Coded sentences</span><span class="v">${fmt(g.sent.filter(r=>r.sub!=null).length)}</span><span class="s">${fmt(pol.length)} with policy content</span></div>
         <div class="kpi"><span class="l">Most-mentioned topic</span><span class="v" style="font-size:19px;padding-block:4px">${top!=null?esc(CB.majors[top]):'—'}</span><span class="s">${top!=null?`${pct(me.get(top))} of their policy sentences`:''}</span></div>
         <div class="kpi"><span class="l">Subtopics mentioned</span><span class="v">${new Set(pol.map(r=>r.sub)).size}</span><span class="s">of ${new Set(all.map(r=>r.sub)).size} across all governors</span></div></div>`; } },
   { id:'gv-topics', title:'What their addresses paid attention to', render(g, el){
       const pol = g.sent.filter(isPol), c = count(pol, r=>r.major), all = byDs('sots').filter(isPol), ca = count(all, r=>r.major);
-      el.innerHTML = `<p class="ink2" style="margin:0 0 6px;font-size:13.5px">Share of their ${fmt(pol.length)} policy sentences in each major topic, across all ${g.years.length} addresses. Each bar is split by subtopic; hover for details, click to explore the topic.</p><div id="gv-bars"></div>`;
+      el.innerHTML = `<p class="ink2" style="margin:0 0 6px;font-size:13.5px">Share of their ${fmt(pol.length)} policy sentences in each major topic, across ${g.years.every(y=>codedYears().includes(y)) ? 'all ' : 'the '}${g.years.filter(y=>codedYears().includes(y)).length} ${g.years.every(y=>codedYears().includes(y)) ? '' : 'coded '}addresses. Each bar is split by subtopic; hover for details, click to explore the topic.</p><div id="gv-bars"></div>`;
       hbars($('#gv-bars'), [...c].sort((a,b)=>b[1]-a[1]).map(([m,v])=>({label:CB.majors[m], code:m, value:v/pol.length, color:'--s-sots',
         segs: subSegs(pol, m, 1/pol.length, (cc,n)=>`<div class="r"><span>${esc(g.name)}</span><b class="num">${pct(n/pol.length)} (${fmt(n)})</b></div>`),
         tip:`<div class="r"><span>${esc(g.name)}</span><b class="num">${pct(v/pol.length)}</b></div><div class="r"><span>All governors</span><b class="num">${pct((ca.get(m)||0)/all.length)}</b></div>`,
@@ -3098,7 +3105,7 @@ SECTIONS.governor.push(
         <div class="addrs">${ys.map(y=>{ const ss = g.sent.filter(r=>r.year===y).sort((a,b)=>a.id-b.id), pol = ss.filter(isPol), tm = [...count(pol, r=>r.major)].sort((a,b)=>b[1]-a[1])[0];
           return `<a class="addr" href="#speech-${y}"><span class="yr">${y}</span><span class="gv">${tm?`Most on ${esc(CB.majors[tm[0]])}`:''}</span>
             <span class="mstrip">${ss.map(r=>isPol(r)?`<i style="background:${shade(r.major,0,1)}"></i>`:'<i></i>').join('')}</span>
-            <span class="muted num" style="font-size:12px">${fmt(ss.length)} sentences · ${fmt(pol.length)} on policy</span></a>`; }).join('')}</div>`; } },
+            <span class="muted num" style="font-size:12px">${fmt(ss.length)} sentences · ${isCoded(ss)?`${fmt(pol.length)} on policy`:'not yet coded'}</span></a>`; }).join('')}</div>`; } },
   { id:'gv-subs', title:'Most-mentioned subtopics', side:true, render(g, el){
       const pol = g.sent.filter(isPol), c = [...count(pol, r=>r.sub)].sort((a,b)=>b[1]-a[1]).slice(0,10);
       el.innerHTML = `<ol class="gv-subs">${c.map(([sb,n])=>`<li><div>${subChip(sb)}</div><span class="muted num">${fmt(n)} · ${pct(n/pol.length)}</span></li>`).join('')}</ol>`; } },
