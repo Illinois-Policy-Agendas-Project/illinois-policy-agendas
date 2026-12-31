@@ -48,6 +48,12 @@ exactly like ones made in **Check law codes** (below): at the next update they'r
 `inputs/qc/<session>/review_coding-sheet.csv`, a changed code overrides every other code, and if the sheet and the
 Check law codes page disagree, the most recent decision wins.
 
+**New think tank reports.** The **Think tank reports** tab lists reports the update found, by organization and newest
+first. For each, open **Page** or **PDF**, pick a **Subtopic** and put your initials under **Coder**; the report goes on
+the site at the next update. If the row isn't a report (news, an event, an op-ed), pick **Not a report** under **Skip**
+instead. To take a report back off the site, clear its Subtopic or skip it. Deleting a row only tidies the sheet: its
+code or skip stays, and the report isn't offered again. Codes here override `new_reports.xlsx`.
+
 ### Coding worksheets (without the sheet)
 
 1. Open **Update website** (see below), pick the session under **Coding worksheet**, and click **Make worksheet**.
@@ -214,8 +220,9 @@ Commit and push, and the site updates. Lab computers pick up the change the next
 - **New think tank reports:** click **Update think tank reports** in the control panel (or run
   `python pipeline/fetch_reports.py`). For each organization with a source under `[[thinktanks.sources]]` in
   `config.toml` it reads the organization's listing, skips reports already on file, and adds new ones (title, date,
-  summary, link and PDF) to `IAP/Website/inputs/thinktanks/new_reports.xlsx` with an empty `subtopic`. Coders fill in
-  `subtopic` there and delete rows that aren't reports; each report goes on the site once it is coded. Deleted rows are
+  summary, link and PDF) to `IAP/Website/inputs/thinktanks/new_reports.xlsx` with an empty `subtopic`, and to the
+  coding sheet's **Think tank reports** tab, where coders pick the code or mark a row as not a report (see above; coding
+  in the file still works). Each report goes on the site once it is coded. Deleted rows are
   not offered again (`found.json` remembers them). It only looks back to a few weeks before each organization's latest
   report on file. Sites that block automated requests (CTBA and ILEPI did from a cloud server) and organizations
   without a source are collected by hand into the main reports file as before.

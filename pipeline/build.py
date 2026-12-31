@@ -641,11 +641,11 @@ def apply_sheet(ga, bills, valid, rep, ds):
     return waiting
 
 
-def write_coding_queue(cfg, codebook, sessions, path):
+def write_coding_queue(cfg, codebook, sessions, path, reports=()):
     """What pipeline/coding_sheet.py needs to add bills to the coding sheet after the check: every bill without a code or
     rewritten by an amendment, every law (for checking law codes), and the codebook with each code's rule."""
     out = {'codebook': [[NOPOL, 'No policy content', '']] + [[c, lab, codebook['majors'].get(c // 100) or codebook['majors'].get(c, '')] for c, lab in sorted(codebook['subs'].items())],
-           'sessions': {}, 'laws': {}, 'rules': {}}
+           'sessions': {}, 'laws': {}, 'rules': {}, 'reports': list(reports)}
     doc = path.parent / 'site' / 'data' / 'codebook_doc.json'
     if doc.exists():
         out['rules'] = {str(sb['code']): sb.get('rule', '') for m in json.loads(doc.read_text(encoding='utf-8')).get('majors', []) for sb in m.get('subs', [])}
@@ -1081,9 +1081,31 @@ def apply_links(cfg, rows, rep, ds):
             rep.warn(ds, f'{pl(len(nocopy), "dead report link has", "dead report links have")} no replacement and no Internet Archive copy yet.', nocopy)
 
 
+def tidy_report(title, abstract):
+    """A found report's title and summary without the web page's own wording (site names, share buttons, feed footers)."""
+    t = re.sub(r'\s[|–—]\s(Great Cities Institute|Wirepoints( Special Report)?|John Howard Association( of Illinois)?)$', '', fix_text(title) or '')
+    a = re.sub(r'^(Share this (on Twitter|on Linked ?In|via email|on Facebook)\s*)+', '', fix_text(abstract) or '')
+    a = re.sub(r'^(\S+\s+){0,4}?Copy link\s+', '', a)
+    a = re.sub(r'\s*The post .{1,300}? appeared first on .{1,80}$', '', a)
+    a = re.sub(r'…[^…]{0,200}">\s*Read more.*$', '…', a)   # a broken link tag
+    return t, re.sub(r'(…|\.\.\.|\.)\s*(Read|Learn) more.{0,120}$', r'\1', a).strip()
+
+
+def sheet_reports(rep, ds):
+    """What coders entered in the coding sheet's reports tab: {report id: (subtopic or '', is it marked not a report)}."""
+    f = DATA / 'inputs' / 'coding_sheet' / 'thinktanks.csv'
+    if not f.exists():
+        return {}
+    try:
+        return {int(r['id']): (r['subtopic'], bool(r['skip'].strip())) for r in read_table(f).fillna('').astype(str).to_dict('records')}
+    except Exception as e:  # noqa: BLE001
+        rep.error(ds, f'Could not read the copy of the coding sheet ({f.name}): {e}')
+        return {}
+
+
 def add_new_reports(cfg, valid, rep, ds, rows, bad):
-    """Reports found by "Update think tank reports" (fetch_reports.py) and coded in the new-reports file. A row goes on the
-    site once it has a subtopic; one whose id is already in the main reports file is left out (it was moved there)."""
+    """Reports found by "Update think tank reports" (fetch_reports.py) and coded in the coding sheet or the new-reports
+    file (the sheet wins). A row goes on the site once it has a subtopic, unless the sheet marks it as not a report; one whose id is already in the main reports file is left out (it was moved there)."""
     path = DATA / cfg['thinktanks'].get('new', '')
     if not cfg['thinktanks'].get('new') or not path.is_file():
         return
@@ -1093,7 +1115,7 @@ def add_new_reports(cfg, valid, rep, ds, rows, bad):
         rep.error(ds, f'Could not read {show(path)}: {e}')
         return
     have = {r[0] for r in rows}
-    added, waiting, moved = 0, [], 0
+    added, waiting, moved, skipped, queue, sheet = 0, [], 0, 0, [], sheet_reports(rep, ds)
     for r in df.to_dict('records'):
         if pd.isna(r.get('id')):
             continue
@@ -1101,17 +1123,24 @@ def add_new_reports(cfg, valid, rep, ds, rows, bad):
         if rid in have:
             moved += 1
             continue
-        code = check_code(to_code(r.get('subtopic')), valid, rep, ds, f'new report id {rid}', bad)
+        pick, skip = sheet.get(rid, ('', False))
+        if skip:
+            skipped += 1
+            continue
+        code = check_code(to_code(pick or r.get('subtopic')), valid, rep, ds, f'new report id {rid}', bad)
+        title, abstract = tidy_report(r.get('title'), r.get('abstract'))
         if code is None:
-            waiting.append(f'{r.get("think_tank")}: {r.get("title")}')
+            waiting.append(f'{r.get("think_tank")}: {title}')
+            queue.append({'id': rid, 'org': fix_text(r.get('think_tank')), 'date': to_date(r.get('date')) or '', 'title': title, 'abstract': abstract,
+                          'url': fix_text(r.get('url')) or '', 'pdf': fix_text(r.get('pdf_url')) or ''})
             continue
         y = r.get('year')
         rows.append([rid, fix_text(r.get('think_tank')), to_date(r.get('date')), int(y) if pd.notna(y) else None,
-                     fix_text(r.get('title')) or '', fix_text(r.get('abstract')) or '', fix_text(r.get('url')), fix_text(r.get('pdf_url')), code])
+                     title, abstract, fix_text(r.get('url')), fix_text(r.get('pdf_url')), code])
         have.add(rid)
         added += 1
-    rep.note(ds, f'New reports file: {pl(added, "coded report")} added to the site' + (f'; {moved} already in the main file' if moved else '') + '.')
-    rep.reports_waiting = len(waiting)
+    rep.note(ds, f'New reports file: {pl(added, "coded report")} added to the site' + (f'; {moved} already in the main file' if moved else '') + (f'; {skipped:,} marked not a report' if skipped else '') + '.')
+    rep.reports_waiting, rep.report_queue = len(waiting), queue
     if waiting:
         rep.warn(ds, f'{pl(len(waiting), "new report is", "new reports are")} waiting for a subtopic in {path.name} and {"is" if len(waiting) == 1 else "are"} not on the site yet.', waiting)
 
@@ -1658,7 +1687,7 @@ def main(argv=None):
     print('Writing the site…', flush=True)
     out, manifest = write_site(cfg, codebook, sessions, people, links, sots, tt, rep, profiles, list(logo_copies) + home_media + leg_photos + gov_photos, governors, home, legislators, govphotos)
     report = ROOT / cfg['build']['output'] / 'report.html'
-    write_coding_queue(cfg, codebook, sessions, ROOT / cfg['build']['output'] / 'coding_queue.json')
+    write_coding_queue(cfg, codebook, sessions, ROOT / cfg['build']['output'] / 'coding_queue.json', getattr(rep, 'report_queue', []))
     # what still needs coders' attention, for the control panel: uncoded bills, new reports without a code, and each
     # session's laws (the panel compares them with the law-code reviews)
     todo = {'uncoded': {s['ga']: sum(1 for b in s['bills'].values() if b['sub'] is None) for s in sessions if not s.get('upcoming')},

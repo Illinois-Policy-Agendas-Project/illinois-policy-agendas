@@ -17,6 +17,10 @@ Rows coders delete don't come back. What has been added is remembered in state/c
 reviewer picks a Decision (Correct, Change code with a New code, or Unsure). pull saves the decisions as a review file,
 inputs/qc/<ga>/review_coding-sheet.csv, which the check applies like any reviewer's (see qc.py).
 
+"Think tank reports" lists new reports found by fetch_reports.py. Coders pick a Subtopic, or "Not a report" under Skip.
+pull saves both to inputs/coding_sheet/thinktanks.csv; a coded report goes on the site at the next check. Deleting a
+row doesn't undo its code or bring the report back.
+
 Settings (GitHub secret / config.toml):
     GOOGLE_SERVICE_ACCOUNT   the service account's JSON key (see the README); without it both commands do nothing
     [coding_sheet] id        the sheet's ID, the long part of its link between /d/ and /edit (or GOOGLE_SHEET_ID)
@@ -36,6 +40,10 @@ LAW_COLS = ['Bill', 'Public Act', 'Short description', 'What the law does', 'Cod
 LAW_WIDTHS = [80, 90, 200, 520, 220, 320, 120, 220, 90, 200, 70]
 DECISIONS = {'Correct': 'ok', 'Change code': 'recode', 'Unsure': 'unsure'}
 REVIEW_COLS = ['bill', 'decision', 'code', 'was', 'note', 'reviewer', 'reviewed_at']   # as in qc.py
+REPORT_TAB = 'Think tank reports'
+REPORT_COLS = ['ID', 'Organization', 'Date', 'Title', 'Summary', 'Page', 'PDF', 'Subtopic', 'Skip', 'Coder', 'Notes']
+REPORT_WIDTHS = [60, 200, 90, 340, 480, 60, 60, 220, 110, 90, 200]
+SKIP = 'Not a report'
 CODEBOOK = 'Codebook'
 CARRIED = 'Carried over'
 ROWS = 5000   # rows of each session tab that get the Subtopic list
@@ -195,6 +203,33 @@ def pull(sh):
             print(f'{tab(ga)}: {len(out):,} bills in the sheet, {sum(1 for r in out if r["subtopic"]):,} coded. Saved to {f}.')
         if law_tab(ga) in tabs:
             pull_laws(sh, ga)
+    if REPORT_TAB in tabs:
+        pull_reports(sh)
+
+
+def pull_reports(sh):
+    """The reports tab's codes and "Not a report" marks. Ones saved earlier stay when a coder deletes the row."""
+    pos, rows = read_tab(sh, REPORT_TAB)
+    for need in ('ID', 'Subtopic', 'Skip'):
+        if need not in pos:
+            raise SystemExit(f'The "{REPORT_TAB}" tab needs a "{need}" column in its first row.')
+    f, cols = DATA / 'inputs' / 'coding_sheet' / 'thinktanks.csv', ['id', 'subtopic', 'skip', 'coder', 'notes']
+    out = {}
+    if f.exists():
+        with f.open(newline='', encoding='utf-8') as fh:
+            out = {r['id']: r for r in csv.DictReader(fh)}
+    for r in rows:
+        i = parse_code(str(cell(r, pos, 'ID')).replace(',', ''))
+        if not i.isdigit():
+            continue
+        row = {'id': i, 'subtopic': parse_code(cell(r, pos, 'Subtopic')), 'skip': cell(r, pos, 'Skip').strip(), 'coder': cell(r, pos, 'Coder'), 'notes': cell(r, pos, 'Notes')}
+        if row['subtopic'] or row['skip']:
+            out[i] = row
+        else:
+            out.pop(i, None)
+    write_csv(f, cols, [out[i] for i in sorted(out, key=int)])
+    print(f'{REPORT_TAB}: {len(rows):,} in the sheet; {sum(1 for r in out.values() if r["subtopic"] and not r["skip"]):,} coded and '
+          f'{sum(1 for r in out.values() if r["skip"]):,} marked not a report so far. Saved to {f}.')
 
 
 def pull_laws(sh, ga):
@@ -260,7 +295,7 @@ def pick_list(sid, i, values, message):
 def setup(sh, codebook, sessions):
     """Make the Codebook tab and any missing session tabs, and keep the drop-downs pointed at the codebook."""
     tabs = sh.tabs()
-    titles = [CODEBOOK] + [t for ga in sessions for t in (tab(ga), law_tab(ga))]
+    titles = [CODEBOOK] + [t for ga in sessions for t in (tab(ga), law_tab(ga))] + [REPORT_TAB]
     reqs = [{'addSheet': {'properties': {'title': t, 'gridProperties': {'frozenRowCount': 1}}}} for t in titles if t not in tabs]
     if reqs:
         for r in sh.batch(reqs).get('replies', []):
@@ -272,7 +307,8 @@ def setup(sh, codebook, sessions):
     reqs = []
     for title, cols, widths, wrap, lists in [(t, *spec) for ga in sessions for t, spec in (
             (tab(ga), (COLS, WIDTHS, ['What the bill does now'], {'Subtopic': None})),
-            (law_tab(ga), (LAW_COLS, LAW_WIDTHS, ['What the law does', 'Rule for this code'], {'New code': None, 'Decision': list(DECISIONS)})))]:
+            (law_tab(ga), (LAW_COLS, LAW_WIDTHS, ['What the law does', 'Rule for this code'], {'New code': None, 'Decision': list(DECISIONS)})))] + [
+            (REPORT_TAB, REPORT_COLS, REPORT_WIDTHS, ['Title', 'Summary'], {'Subtopic': None, 'Skip': [SKIP]})]:
         sid = tabs[title]
         pos, _ = read_tab(sh, title)
         if not pos:   # a new tab: header and layout
@@ -282,6 +318,7 @@ def setup(sh, codebook, sessions):
         for name, values in lists.items():
             if name in pos:
                 reqs.append(pick_list(sid, pos[name], values, 'Pick a subtopic: type a code or words to search the list.' if values is None else
+                                      'Only for rows that are not reports: news, events, op-eds, staff pages.' if name == 'Skip' else
                                       'Correct, Change code (then pick a New code), or Unsure (say why in Notes).'))
     sh.batch(reqs)
 
@@ -312,8 +349,9 @@ def carried(x, names):
     return {'Subtopic': text(label(c['code'], names)), 'Coder': CARRIED, 'Notes': note}
 
 
-def link(url):
-    return f'=HYPERLINK("{url}","Status")' if url else ''
+def link(url, name='Status'):
+    url = (url or '').replace('"', '%22')
+    return f'=HYPERLINK("{url}","{name}")' if url.startswith(('http://', 'https://')) else ''
 
 
 def push(sh):
@@ -377,8 +415,22 @@ def push(sh):
               + (f'; {again:,} already there were rewritten again' if again else '')
               + (f'; {kept:,} came with the code of an earlier version' if kept else '') + '.')
         push_laws(sh, ga, queue['laws'].get(str(ga), {}), names, queue.get('rules', {}))
+    push_reports(sh, queue.get('reports', []), state)
     STATE.parent.mkdir(parents=True, exist_ok=True)
     STATE.write_text(json.dumps(state))
+
+
+def push_reports(sh, reports, state):
+    """Add reports waiting for a code, by organization, newest first. Rows coders delete don't come back."""
+    pos, rows = read_tab(sh, REPORT_TAB)
+    seen = set(state.get('reports', [])) | {int(i) for r in rows if (i := parse_code(str(cell(r, pos, 'ID')).replace(',', ''))).isdigit()}
+    todo = sorted((r for r in reports if r['id'] not in seen), key=lambda r: r['date'], reverse=True)
+    todo.sort(key=lambda r: r['org'] or '')
+    if todo:
+        sh.append(f"'{REPORT_TAB}'!A1", [line(pos, {'ID': r['id'], 'Organization': text(r['org']), 'Date': r['date'], 'Title': text(r['title']), 'Summary': text(r['abstract']),
+                                                    'Page': link(r['url'], 'Page'), 'PDF': link(r['pdf'], 'PDF')}) for r in todo])
+    state['reports'] = sorted(seen | {r['id'] for r in todo})
+    print(f'{REPORT_TAB}: added {len(todo):,} report{"s" if len(todo) != 1 else ""} waiting for a code.')
 
 
 def push_laws(sh, ga, laws, names, rules):
