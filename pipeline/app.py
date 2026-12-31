@@ -54,6 +54,7 @@ def run(name, args, env=None, steps=None):
 
 UPDATE = [('Updating bills from ILGA', ['pipeline/fetch_actions.py'], False),
           ('Looking for new think tank reports', ['pipeline/fetch_reports.py'], False),
+          ('Collecting a new State of the State address', ['pipeline/fetch_speech.py'], False),
           ('Reading the coding sheet', ['pipeline/coding_sheet.py', 'pull'], False),   # these two do nothing without the Google key
           ('Checking data', ['pipeline/build.py'], True),
           ('Adding new bills to the coding sheet', ['pipeline/coding_sheet.py', 'push'], False)]

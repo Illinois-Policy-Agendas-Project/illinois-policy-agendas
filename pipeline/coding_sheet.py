@@ -21,6 +21,9 @@ inputs/qc/<ga>/review_coding-sheet.csv, which the check applies like any reviewe
 pull saves both to inputs/coding_sheet/thinktanks.csv; a coded report goes on the site at the next check. Deleting a
 row doesn't undo its code or bring the report back.
 
+"State of the State" lists each new address one sentence per row, in speaking order (fetch_speech.py). pull saves the
+codes to inputs/coding_sheet/speeches.csv; they go on the site once every sentence of the address has one.
+
 Settings (GitHub secret / config.toml):
     GOOGLE_SERVICE_ACCOUNT   the service account's JSON key (see the README); without it both commands do nothing
     [coding_sheet] id        the sheet's ID, the long part of its link between /d/ and /edit (or GOOGLE_SHEET_ID)
@@ -44,6 +47,9 @@ REPORT_TAB = 'Think tank reports'
 REPORT_COLS = ['ID', 'Organization', 'Date', 'Title', 'Summary', 'Page', 'PDF', 'Subtopic', 'Skip', 'Coder', 'Notes']
 REPORT_WIDTHS = [60, 200, 90, 340, 480, 60, 60, 220, 110, 90, 200]
 SKIP = 'Not a report'
+SPEECH_TAB = 'State of the State'
+SPEECH_COLS = ['ID', 'Year', 'Governor', 'Sentence', 'Text', 'Subtopic', 'Coder', 'Notes']
+SPEECH_WIDTHS = [80, 60, 110, 80, 720, 240, 90, 220]
 CODEBOOK = 'Codebook'
 CARRIED = 'Carried over'
 ROWS = 5000   # rows of each session tab that get the Subtopic list
@@ -207,6 +213,31 @@ def pull(sh):
             pull_laws(sh, ga)
     if REPORT_TAB in tabs:
         pull_reports(sh)
+    if SPEECH_TAB in tabs:
+        pull_speeches(sh)
+
+
+def pull_speeches(sh):
+    """The speech tab's codes. Ones saved earlier stay when a coder deletes the row."""
+    pos, rows = read_tab(sh, SPEECH_TAB)
+    for need in ('ID', 'Subtopic'):
+        if need not in pos:
+            raise SystemExit(f'The "{SPEECH_TAB}" tab needs a "{need}" column in its first row.')
+    f, out = DATA / 'inputs' / 'coding_sheet' / 'speeches.csv', {}
+    if f.exists():
+        with f.open(newline='', encoding='utf-8') as fh:
+            out = {r['id']: r for r in csv.DictReader(fh)}
+    for r in rows:
+        i = parse_code(str(cell(r, pos, 'ID')).replace(',', ''))
+        if not i.isdigit():
+            continue
+        code = parse_code(cell(r, pos, 'Subtopic'))
+        if code:
+            out[i] = {'id': i, 'subtopic': code, 'coder': cell(r, pos, 'Coder'), 'notes': cell(r, pos, 'Notes')}
+        else:
+            out.pop(i, None)
+    write_csv(f, ['id', 'subtopic', 'coder', 'notes'], [out[i] for i in sorted(out, key=int)])
+    print(f'{SPEECH_TAB}: {len(rows):,} sentences in the sheet; {len(out):,} coded so far. Saved to {f}.')
 
 
 def pull_reports(sh):
@@ -297,7 +328,7 @@ def pick_list(sid, i, values, message):
 def setup(sh, codebook, sessions):
     """Make the Codebook tab and any missing session tabs, and keep the drop-downs pointed at the codebook."""
     tabs = sh.tabs()
-    titles = [CODEBOOK] + [t for ga in sessions for t in (tab(ga), law_tab(ga))] + [REPORT_TAB]
+    titles = [CODEBOOK] + [t for ga in sessions for t in (tab(ga), law_tab(ga))] + [REPORT_TAB, SPEECH_TAB]
     reqs = [{'addSheet': {'properties': {'title': t, 'gridProperties': {'frozenRowCount': 1}}}} for t in titles if t not in tabs]
     if reqs:
         for r in sh.batch(reqs).get('replies', []):
@@ -310,13 +341,18 @@ def setup(sh, codebook, sessions):
     for title, cols, widths, wrap, lists in [(t, *spec) for ga in sessions for t, spec in (
             (tab(ga), (COLS, WIDTHS, ['What the bill does now'], {'Subtopic': None})),
             (law_tab(ga), (LAW_COLS, LAW_WIDTHS, ['What the law does', 'Rule for this code'], {'New code': None, 'Decision': list(DECISIONS)})))] + [
-            (REPORT_TAB, REPORT_COLS, REPORT_WIDTHS, ['Title', 'Summary'], {'Subtopic': None, 'Skip': [SKIP]})]:
+            (REPORT_TAB, REPORT_COLS, REPORT_WIDTHS, ['Title', 'Summary'], {'Subtopic': None, 'Skip': [SKIP]}),
+            (SPEECH_TAB, SPEECH_COLS, SPEECH_WIDTHS, [], {'Subtopic': None})]:
         sid = tabs[title]
         pos, _ = read_tab(sh, title)
         if not pos:   # a new tab: header and layout
             sh.write([(f"'{title}'!A1", [cols])])
             pos = {h: i for i, h in enumerate(cols)}
             reqs += header_format(sid, cols, widths, wrap)
+            if title == SPEECH_TAB:   # sentences are short enough to show in full
+                i = cols.index('Text')
+                reqs.append({'repeatCell': {'range': {'sheetId': sid, 'startRowIndex': 1, 'startColumnIndex': i, 'endColumnIndex': i + 1},
+                                            'cell': {'userEnteredFormat': {'wrapStrategy': 'WRAP'}}, 'fields': 'userEnteredFormat.wrapStrategy'}})
         for name, values in lists.items():
             if name in pos:
                 reqs.append(pick_list(sid, pos[name], values, 'Pick a subtopic: type a code or words to search the list.' if values is None else
@@ -418,6 +454,7 @@ def push(sh):
               + (f'; {kept:,} came with the code of an earlier version' if kept else '') + '.')
         push_laws(sh, ga, queue['laws'].get(str(ga), {}), names, queue.get('rules', {}))
     push_reports(sh, queue.get('reports', []), state)
+    push_speeches(sh, queue.get('speeches', []), state)
     STATE.parent.mkdir(parents=True, exist_ok=True)
     STATE.write_text(json.dumps(state))
 
@@ -433,6 +470,17 @@ def push_reports(sh, reports, state):
                                                     'Page': link(r['url'], 'Page'), 'PDF': link(r['pdf'], 'PDF')}) for r in todo])
     state['reports'] = sorted(seen | {r['id'] for r in todo})
     print(f'{REPORT_TAB}: added {len(todo):,} report{"s" if len(todo) != 1 else ""} waiting for a code.')
+
+
+def push_speeches(sh, speeches, state):
+    """Add each new address once, in speaking order. Rows coders delete don't come back."""
+    pos, rows = read_tab(sh, SPEECH_TAB)
+    seen = set(state.get('speeches', [])) | {int(i) for r in rows if (i := parse_code(str(cell(r, pos, 'ID')).replace(',', ''))).isdigit()}
+    todo = [r for r in speeches if r['id'] not in seen]
+    if todo:
+        sh.append(f"'{SPEECH_TAB}'!A1", [line(pos, {'ID': r['id'], 'Year': r['year'], 'Governor': r['governor'], 'Sentence': r['id'] % 1000, 'Text': text(r['text'])}) for r in todo])
+    state['speeches'] = sorted(seen | {r['id'] for r in todo})
+    print(f'{SPEECH_TAB}: added {len(todo):,} sentence{"s" if len(todo) != 1 else ""} waiting for a code.')
 
 
 def push_laws(sh, ga, laws, names, rules):

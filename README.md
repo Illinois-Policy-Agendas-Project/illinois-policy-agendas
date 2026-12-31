@@ -54,6 +54,11 @@ the site at the next update. If the row isn't a report (news, an event, an op-ed
 instead. To take a report back off the site, clear its Subtopic or skip it. Deleting a row only tidies the sheet: its
 code or skip stays, and the report isn't offered again. Codes here override `new_reports.xlsx`.
 
+**A new State of the State address.** The **State of the State** tab lists the address one sentence per row, in speaking
+order. Pick a **Subtopic** for each (**-555 No policy content** where there is none) and put your initials under
+**Coder**. The address is on the site from the start, marked as not yet coded; its codes go on once every sentence has
+one, because the topic shares of a half-coded speech would be misleading.
+
 ### Coding worksheets (without the sheet)
 
 1. Open **Update website** (see below), pick the session under **Coding worksheet**, and click **Make worksheet**.
@@ -226,6 +231,11 @@ Commit and push, and the site updates. Lab computers pick up the change the next
   not offered again (`found.json` remembers them). It only looks back to a few weeks before each organization's latest
   report on file. Sites that block automated requests (CTBA and ILEPI did from a cloud server) and organizations
   without a source are collected by hand into the main reports file as before.
+- **A new State of the State address:** add a `[[sots.new]]` entry to `config.toml` with the year, the governor and the
+  address of a page that prints the full text. The next update (`pipeline/fetch_speech.py`) splits it into sentences,
+  saves them to `IAP/Website/inputs/sots/new_speeches.csv` with ids like 2026001, and adds them to the coding sheet's
+  **State of the State** tab (see above). To fix a sentence, edit it in that file. Also check that the governor metadata
+  has the year. If the address is later added to the main speech file, that version is used instead.
 - **Keeping bills current (the day-by-day replay and the "What happened" page):** click **Update bills from ILGA** in the control panel (or run
   `python pipeline/fetch_actions.py`) before **Check data**. It downloads every House and Senate bill's Bill Status file
   from the General Assembly's public file repository (ftp.ilga.gov, which ILGA asks automated tools to use instead of

@@ -641,11 +641,11 @@ def apply_sheet(ga, bills, valid, rep, ds):
     return waiting
 
 
-def write_coding_queue(cfg, codebook, sessions, path, reports=()):
+def write_coding_queue(cfg, codebook, sessions, path, reports=(), speeches=()):
     """What pipeline/coding_sheet.py needs to add bills to the coding sheet after the check: every bill without a code or
     rewritten by an amendment, every law (for checking law codes), and the codebook with each code's rule."""
     out = {'codebook': [[NOPOL, 'No policy content', '']] + [[c, lab, codebook['majors'].get(c // 100) or codebook['majors'].get(c, '')] for c, lab in sorted(codebook['subs'].items())],
-           'sessions': {}, 'laws': {}, 'rules': {}, 'reports': list(reports)}
+           'sessions': {}, 'laws': {}, 'rules': {}, 'reports': list(reports), 'speeches': list(speeches)}
     doc = path.parent / 'site' / 'data' / 'codebook_doc.json'
     if doc.exists():
         out['rules'] = {str(sb['code']): sb.get('rule', '') for m in json.loads(doc.read_text(encoding='utf-8')).get('majors', []) for sb in m.get('subs', [])}
@@ -968,10 +968,40 @@ def build_sots(cfg, valid, rep):
     for r in df.to_dict('records'):
         code = check_code(to_code(r[c['subtopic']]), valid, rep, ds, f'id {r[c["id"]]}', bad)
         rows.append([int(r[c['id']]), fix_text(r[c['governor']]), int(r[c['year']]), fix_text(r[c['text']]) or '', code])
+    rows += new_speeches(cfg, valid, rep, ds, {r[2] for r in rows}, bad)
     if bad:
         rep.error(ds, f'{pl(len(bad), "sentence has a code", "sentences have codes")} not in the codebook.', bad)
     rep.stats[ds] = {'records': len(rows), 'coded': sum(1 for r in rows if r[4] is not None), 'uncoded': sum(1 for r in rows if r[4] is None)}
     return rows
+
+
+def new_speeches(cfg, valid, rep, ds, have, bad):
+    """Addresses collected by fetch_speech.py that the speech file doesn't have yet, with their codes from the coding
+    sheet. Codes wait until the whole address has them: shares of a half-coded speech would describe its first half."""
+    rep.speech_queue = []
+    f = DATA / cfg['sots'].get('new_file', '')
+    if not f.is_file():
+        return []
+    try:
+        new = [r for r in read_table(f).to_dict('records') if int(r['year']) not in have]
+        g = DATA / 'inputs' / 'coding_sheet' / 'speeches.csv'
+        codes = {int(r['id']): r['subtopic'] for r in read_table(g).fillna('').to_dict('records')} if g.exists() else {}
+    except Exception as e:  # noqa: BLE001
+        rep.error(ds, f'Could not read the new speeches ({f.name}) or their codes from the coding sheet: {e}')
+        return []
+    out = []
+    for y in sorted({int(r['year']) for r in new}):
+        rows = [[int(r['id']), fix_text(r['governor']), y, fix_text(r['text']) or '', check_code(to_code(codes.get(int(r['id']))), valid, rep, ds, f'coding sheet, id {r["id"]}', bad)]
+                for r in new if int(r['year']) == y]
+        rows.sort(key=lambda r: r[0])
+        rep.speech_queue += [{'id': r[0], 'governor': r[1], 'year': y, 'text': r[3]} for r in rows]
+        done = sum(1 for r in rows if r[4] is not None)
+        if done < len(rows):
+            rep.note(ds, f'The {y} address is on the site as not yet coded: {done:,} of its {len(rows):,} sentences have a code in the coding sheet. '
+                         'Its codes go on the site when all of them do.')
+            rows = [r[:4] + [None] for r in rows]
+        out += rows
+    return out
 
 
 def build_tt(cfg, valid, rep):
@@ -1687,7 +1717,7 @@ def main(argv=None):
     print('Writing the site…', flush=True)
     out, manifest = write_site(cfg, codebook, sessions, people, links, sots, tt, rep, profiles, list(logo_copies) + home_media + leg_photos + gov_photos, governors, home, legislators, govphotos)
     report = ROOT / cfg['build']['output'] / 'report.html'
-    write_coding_queue(cfg, codebook, sessions, ROOT / cfg['build']['output'] / 'coding_queue.json', getattr(rep, 'report_queue', []))
+    write_coding_queue(cfg, codebook, sessions, ROOT / cfg['build']['output'] / 'coding_queue.json', getattr(rep, 'report_queue', []), getattr(rep, 'speech_queue', []))
     # what still needs coders' attention, for the control panel: uncoded bills, new reports without a code, and each
     # session's laws (the panel compares them with the law-code reviews)
     todo = {'uncoded': {s['ga']: sum(1 for b in s['bills'].values() if b['sub'] is None) for s in sessions if not s.get('upcoming')},

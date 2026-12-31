@@ -83,6 +83,16 @@ subtopic = "subtopic"
 [sots]
 file = "../SOTS/IL_SOTS_2005_2025.xls"
 columns = { id = "id", governor = "governor", year = "year", text = "text", subtopic = "minortopic" }
+# Addresses not in `file` yet. The update collects each one once (pipeline/fetch_speech.py) into new_file, shows it on the
+# site as not yet coded, and adds its sentences to the coding sheet's "State of the State" tab. Its codes go on the site
+# once every sentence has one. Once the coded address is added to `file`, that version is used instead.
+new_file = "inputs/sots/new_speeches.csv"
+
+[[sots.new]]
+year = 2026
+governor = "J.B. Pritzker"
+urls = ["https://www.nprillinois.org/government-politics/2026-02-18/read-gov-pritzkers-state-of-the-state-and-budget-address",
+        "https://www.wglt.org/illinois/2026-02-18/read-gov-pritzkers-state-of-the-state-and-budget-address"]
 
 # Party, district and photo for each legislator. Made by "Fetch legislators" (pipeline/fetch_legislators.py) from ilga.gov;
 # photos go in content/legislators/photos/. Lives in this repository, like the think tank profiles.

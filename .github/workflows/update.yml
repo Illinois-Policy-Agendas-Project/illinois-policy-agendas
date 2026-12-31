@@ -99,6 +99,10 @@ jobs:
         continue-on-error: true
         run: python pipeline/fetch_reports.py
 
+      - name: Collect a new State of the State address
+        continue-on-error: true   # only when config.toml lists one ([[sots.new]]) that isn't collected yet
+        run: python pipeline/fetch_speech.py
+
       - name: Read the coding sheet
         continue-on-error: true   # if Google is unreachable, the check uses the copy of its codes from the last run
         run: python pipeline/coding_sheet.py pull
